@@ -1752,7 +1752,7 @@ export default function App() {
                       <strong className="stat-value">{dashboardStats.highAreaPct}%</strong>
                     </div>
                   </div>
-
+                  
                   {/* TABEL PAPARAN KELAS BAHAYA (4 & 5) PER KABUPATEN — KOLOM TOTAL PALING KANAN (HUTAN + PERMUKIMAN + GAMBUT) */}
                   <div className="validation-list">
                     <div className="val-header">Paparan Kelas Bahaya (4 & 5) per Kabupaten (ha):</div>
