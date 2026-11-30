@@ -124,9 +124,9 @@ const DATA_INVENTORY = [
   },
   {
     param: 'Tutupan / Penggunaan Lahan (27%)',
-    source: 'MapBiomas Indonesia 4.1 (9 Kelas)',
+    source: 'MapBiomas Indonesia 4.1',
     res: '30 m → Reproject 375 m',
-    prep: 'Klasifikasi 9 kelas (Hutan, Mangrove, Pemukiman, Sungai, Danau, Laut, Sawit, Sawah, Gambut) & skoring 1–5.'
+    prep: 'Pengelompokan kelas tutupan lahan (Permukiman & Air, Formasi Hutan, Hutan Rawa/Mangrove, Pertanian/Perkebunan, Vegetasi & Lahan Terbuka) & skoring.'
   },
   {
     param: 'Lahan Gambut (25%)',
@@ -138,19 +138,19 @@ const DATA_INVENTORY = [
     param: 'Aksesibilitas Jarak Jalan (20%)',
     source: 'OpenStreetMap (OSM) & RBI BIG',
     res: 'Euclidean Distance (m)',
-    prep: 'Perhitungan jarak dari jaringan jalan & reklasifikasi skor kedekatan aktivitas manusia.'
+    prep: 'Perhitungan jarak dari jaringan jalan (0–500 m s.d. > 5 km) & reklasifikasi skor kedekatan aktivitas manusia.'
   },
   {
     param: 'Curah Hujan (13%)',
-    source: 'CHIRPS Daily Precipitation (2022–2025)',
+    source: 'CHIRPS V3 Daily Precipitation (2022–2025)',
     res: '0,05° (~5,5 km) → 375 m',
-    prep: 'Agregasi curah hujan harian/tahunan, resampling ke EPSG:32753, dan reklasifikasi 1–5.'
+    prep: 'Agregasi curah hujan harian, resampling ke EPSG:32753, dan reklasifikasi 1–5 (0–18 mm/hari).'
   },
   {
     param: 'Suhu Udara (9%)',
     source: 'ERA5-Land Reanalysis (2022–2025)',
-    res: '0,1° (~11 km) → 375 m',
-    prep: 'Ekstraksi suhu udara 2m (°C), resampling ke grid 375 m, dan skoring kerentanan termal.'
+    res: '0,1° (~9 km) → 375 m',
+    prep: 'Ekstraksi suhu udara 2m (°C), resampling ke grid 375 m, dan skoring kerentanan termal (0–35 °C).'
   },
   {
     param: 'Kemiringan Lereng / Slope (6%)',
@@ -168,83 +168,135 @@ const BASELINE_CLASS_STATS = {
   5: { luasHa: 21866, sel: 1555, hs: 8399, pctLuas: 0.37, pctHs: 63.71 }
 };
 
-// 9 KELAS TUTUPAN LAHAN LENGKAP (SESUAI LEGENDA NILAI ASLI)
-const LULC_9_CLASSES = [
-  { code: 1, name: '1 - Hutan', color: '#1b5e20' },
-  { code: 2, name: '2 - Mangrove', color: '#00bfa5' },
-  { code: 3, name: '3 - Pemukiman', color: '#e53935' },
-  { code: 4, name: '4 - Sungai', color: '#29b6f6' },
-  { code: 5, name: '5 - Danau', color: '#0277bd' },
-  { code: 6, name: '6 - Laut', color: '#0d47a1' },
-  { code: 7, name: '7 - Sawit', color: '#f57c00' },
-  { code: 8, name: '8 - Sawah', color: '#c0ca33' },
-  { code: 9, name: '9 - Gambut', color: '#6d4c41' }
+// PEMETAAN TUTUPAN LAHAN SESUAI DATA GEOJSON AKTUAL (KODE [1, 4, 5, 6, 9]) & BAB METODOLOGI/HASIL
+const LULC_CLASSES_ACTUAL = [
+  { code: 1, name: '1 - Permukiman & Air', color: '#29b6f6', score: 1, scoreLabel: 'Skor 1 - Permukiman dan Air' },
+  { code: 5, name: '5 - Formasi Hutan', color: '#1b5e20', score: 2, scoreLabel: 'Skor 2 - Formasi Hutan' },
+  { code: 4, name: '4 - Hutan Rawa & Mangrove', color: '#00bfa5', score: 3, scoreLabel: 'Skor 3 - Hutan Rawa, Mangrove, Pertanian & Perkebunan' },
+  { code: 6, name: '6 - Pertanian & Perkebunan', color: '#c0ca33', score: 3, scoreLabel: 'Skor 3 - Hutan Rawa, Mangrove, Pertanian & Perkebunan' },
+  { code: 9, name: '9 - Vegetasi & Lahan Terbuka', color: '#e53935', score: 5, scoreLabel: 'Skor 5 - Vegetasi dan Lahan Terbuka' }
 ];
 
-function extractLulcRawValue(props) {
+function extractRawAttrValue(props) {
   if (!props) return null;
   const candidateKeys = [
+    'kelas', 'KELAS', 'Kelas',
+    'skor', 'SKOR', 'Skor',
     'nilai', 'NILAI', 'Nilai',
     'gridcode', 'GRIDCODE',
     'DN', 'dn',
     'VALUE', 'value',
-    'kode', 'KODE',
-    'kelas_tl', 'KELAS_TL',
-    'tutupan', 'TUTUPAN',
-    'lulc', 'LULC',
-    'kelas', 'KELAS'
+    'kode', 'KODE'
   ];
   for (const key of candidateKeys) {
     if (props[key] !== undefined && props[key] !== null && String(props[key]).trim() !== '') {
-      return props[key];
+      return Number(props[key]);
     }
   }
   return null;
 }
 
-function resolveLulcClass(rawVal, isMapBiomasRaw = false) {
-  if (rawVal === null || rawVal === undefined) {
-    return { code: 0, name: 'Lainnya', color: '#64748b' };
-  }
+function resolveLulcInfo(props) {
+  const rawCode = extractRawAttrValue(props);
+  // Dukungan kode aktual GeoJSON [1, 4, 5, 6, 9]
+  const foundActual = LULC_CLASSES_ACTUAL.find(c => c.code === rawCode);
+  if (foundActual) return foundActual;
 
-  if (typeof rawVal === 'string' && isNaN(Number(rawVal))) {
-    const s = rawVal.toLowerCase();
-    if (s.includes('sawit')) return LULC_9_CLASSES[6];
-    if (s.includes('mangrove')) return LULC_9_CLASSES[1];
-    if (s.includes('pemukiman') || s.includes('permukiman')) return LULC_9_CLASSES[2];
-    if (s.includes('sungai')) return LULC_9_CLASSES[3];
-    if (s.includes('danau')) return LULC_9_CLASSES[4];
-    if (s.includes('laut')) return LULC_9_CLASSES[5];
-    if (s.includes('sawah')) return LULC_9_CLASSES[7];
-    if (s.includes('gambut') || s.includes('rawa')) return LULC_9_CLASSES[8];
-    if (s.includes('hutan')) return LULC_9_CLASSES[0];
-  }
+  // Dukungan fallback jika memakai kode mentah MapBiomas [3, 5, 13, 24, 25, 33, 35, 40, 76]
+  const mapBiomasFallback = {
+    24: LULC_CLASSES_ACTUAL[0],
+    33: LULC_CLASSES_ACTUAL[0],
+    3: LULC_CLASSES_ACTUAL[1],
+    76: LULC_CLASSES_ACTUAL[2],
+    35: LULC_CLASSES_ACTUAL[3],
+    40: LULC_CLASSES_ACTUAL[3],
+    13: LULC_CLASSES_ACTUAL[4],
+    25: LULC_CLASSES_ACTUAL[4]
+  };
+  if (mapBiomasFallback[rawCode]) return mapBiomasFallback[rawCode];
 
-  const code = Number(rawVal);
+  return {
+    code: rawCode ?? 0,
+    name: `Kelas TL (${rawCode ?? '-'})`,
+    color: '#64748b',
+    score: 1,
+    scoreLabel: 'Skor 1 - Permukiman dan Air'
+  };
+}
 
-  if (isMapBiomasRaw || code > 9) {
-    const mapBiomasToStandard = {
-      3: 1,   // Forest -> 1 - Hutan
-      5: 2,   // Mangrove -> 2 - Mangrove
-      6: 9,   // Flooded Forest -> 9 - Gambut
-      24: 3,  // Urban -> 3 - Pemukiman
-      33: 4,  // River/Lake/Ocean -> 4 - Sungai
-      35: 7,  // Oil Palm -> 7 - Sawit
-      40: 8,  // Rice -> 8 - Sawah
-      76: 9   // Peat -> 9 - Gambut
-    };
-    const mapped = mapBiomasToStandard[code];
-    if (mapped) return LULC_9_CLASSES.find(c => c.code === mapped);
-  }
-
-  const direct = LULC_9_CLASSES.find(c => c.code === code);
-  if (direct) return direct;
-
-  return { code, name: `Kelas TL (${code})`, color: '#64748b' };
+function getLulcScoreColor(score) {
+  if (score === 5) return '#d73027';
+  if (score === 3) return '#fee08b';
+  if (score === 2) return '#91cf60';
+  return '#1a9850';
 }
 
 function bboxesOverlap(b1, b2) {
   return !(b2[0] > b1[2] || b2[2] < b1[0] || b2[1] > b1[3] || b2[3] < b1[1]);
+}
+
+// MEMBANGUN ZONA BUFFER BERTINGKAT DARI DATA JARINGAN JALAN OSM (SESUAI BAB HASIL HAL. 9)
+function buildRoadBufferGeoJSON(roadGeojson, boundaryFeatures) {
+  if (!roadGeojson?.features?.length) return null;
+
+  const lineFeatures = roadGeojson.features.filter(f =>
+    f.geometry?.type === 'LineString' || f.geometry?.type === 'MultiLineString'
+  );
+  if (lineFeatures.length === 0) return null;
+
+  // Sederhanakan geometri jalan sedikit agar proses buffer di browser berjalan cepat (< 1 detik)
+  const simplifiedLines = lineFeatures.map(f => {
+    try {
+      return turf.simplify(f, { tolerance: 0.0025, highQuality: false });
+    } catch {
+      return f;
+    }
+  });
+  const fcLines = turf.featureCollection(simplifiedLines);
+
+  // Urutan dari ring terluar (Skor 2) ke terdalam (Skor 5) agar bertumpuk rapi
+  const rings = [
+    { skor: 2, distKm: 5.0, label: '2 - 5 km (Rendah)' },
+    { skor: 3, distKm: 2.0, label: '1 - 2 km (Sedang)' },
+    { skor: 4, distKm: 1.0, label: '500 - 1.000 m (Tinggi)' },
+    { skor: 5, distKm: 0.5, label: '0 - 500 m (Sangat Tinggi)' }
+  ];
+
+  const outputFeatures = [];
+
+  // Latar belakang > 5 km (Skor 1) dari batas Papua Barat
+  if (boundaryFeatures?.length) {
+    boundaryFeatures.forEach(bf => {
+      if (bf.geometry?.type === 'Polygon' || bf.geometry?.type === 'MultiPolygon') {
+        outputFeatures.push({
+          type: 'Feature',
+          properties: { skor: 1, nilai_label: '> 5 km (Sangat Rendah)' },
+          geometry: bf.geometry
+        });
+      }
+    });
+  }
+
+  for (const r of rings) {
+    try {
+      const buffered = turf.buffer(fcLines, r.distKm, { units: 'kilometers', steps: 6 });
+      if (buffered?.features?.length) {
+        buffered.features.forEach(bf => {
+          if (bf?.geometry) {
+            outputFeatures.push({
+              type: 'Feature',
+              properties: { skor: r.skor, nilai_label: r.label },
+              geometry: bf.geometry
+            });
+          }
+        });
+      }
+    } catch {
+      // Lewati jika ada segmen jalan invalid
+    }
+  }
+
+  return { type: 'FeatureCollection', features: outputFeatures };
 }
 
 const MONTHS_SHORT = [
@@ -290,7 +342,7 @@ const SCORE_LEGEND_ITEMS = [
   { score: 4, color: '#fc8d59', label: 'Skor 4 - Rawan' },
   { score: 3, color: '#fee08b', label: 'Skor 3 - Sedang' },
   { score: 2, color: '#91cf60', label: 'Skor 2 - Kurang Rawan' },
-  { score: 1, color: '#1a9850', label: 'Skor 1 - Sangat Rendah' }
+  { score: 1, color: '#1a9850', label: 'Skor 1 - Tidak Rawan' }
 ];
 
 const PARAMETERS_META = [
@@ -300,12 +352,12 @@ const PARAMETERS_META = [
     file: './data_tutupan_lahan.geojson',
     defaultColor: '#1b5e20',
     scoreItems: [
-      { score: 5, color: '#d73027', label: 'Skor 5 - Vegetasi Non-Hutan & Lahan Terbuka' },
-      { score: 3, color: '#fee08b', label: 'Skor 3 - Mangrove, Gambut, Sawit & Sawah' },
-      { score: 2, color: '#91cf60', label: 'Skor 2 - Formasi Hutan Alam' },
-      { score: 1, color: '#1a9850', label: 'Skor 1 - Permukiman, Sungai, Danau & Laut' }
+      { score: 5, color: '#d73027', label: 'Skor 5 - Vegetasi dan Lahan Terbuka' },
+      { score: 3, color: '#fee08b', label: 'Skor 3 - Hutan Rawa, Mangrove, Pertanian & Perkebunan' },
+      { score: 2, color: '#91cf60', label: 'Skor 2 - Formasi Hutan' },
+      { score: 1, color: '#1a9850', label: 'Skor 1 - Permukiman dan Air' }
     ],
-    valueItems: LULC_9_CLASSES.map(c => ({ color: c.color, label: c.name }))
+    valueItems: LULC_CLASSES_ACTUAL.map(c => ({ color: c.color, label: c.name }))
   },
   {
     id: 'peat',
@@ -314,7 +366,7 @@ const PARAMETERS_META = [
     defaultColor: '#6d4c41',
     scoreItems: [
       { score: 5, color: '#d73027', label: 'Skor 5 - Gambut (Sangat Rawan)' },
-      { score: 1, color: '#1a9850', label: 'Skor 1 - Non-Gambut (Tidak Rawan)' }
+      { score: 1, color: '#1a9850', label: 'Skor 1 - Bukan Gambut (Tidak Rawan)' }
     ],
     valueItems: [
       { color: '#6d4c41', label: 'Gambut' },
@@ -326,13 +378,19 @@ const PARAMETERS_META = [
     name: 'Jarak Jalan (0.20)',
     file: './data_jarak_jalan.geojson',
     defaultColor: '#fc8d59',
-    scoreItems: SCORE_LEGEND_ITEMS,
+    scoreItems: [
+      { score: 5, color: '#d73027', label: 'Skor 5 - Sangat Tinggi (0 - 500 m)' },
+      { score: 4, color: '#fc8d59', label: 'Skor 4 - Tinggi (500 - 1.000 m)' },
+      { score: 3, color: '#fee08b', label: 'Skor 3 - Sedang (1 - 2 km)' },
+      { score: 2, color: '#91cf60', label: 'Skor 2 - Rendah (2 - 5 km)' },
+      { score: 1, color: '#1a9850', label: 'Skor 1 - Sangat Rendah (> 5 km)' }
+    ],
     valueItems: [
       { color: '#d73027', label: '0 – 500 m (Sangat Dekat)' },
       { color: '#fc8d59', label: '500 – 1.000 m' },
-      { color: '#fee08b', label: '1.000 – 2.000 m (1–2 km)' },
-      { color: '#91cf60', label: '2.000 – 5.000 m (2–5 km)' },
-      { color: '#1a9850', label: '> 5.000 m (> 5 km)' }
+      { color: '#fee08b', label: '1 – 2 km (1.000 – 2.000 m)' },
+      { color: '#91cf60', label: '2 – 5 km (2.000 – 5.000 m)' },
+      { color: '#1a9850', label: '> 5 km (> 5.000 m)' }
     ]
   },
   {
@@ -340,7 +398,13 @@ const PARAMETERS_META = [
     name: 'Curah Hujan CHIRPS (0.13)',
     file: './data_curah_hujan.geojson',
     defaultColor: '#91cf60',
-    scoreItems: SCORE_LEGEND_ITEMS,
+    scoreItems: [
+      { score: 5, color: '#d73027', label: 'Skor 5 - Sangat Rawan (0 - 3,5 mm/hari)' },
+      { score: 4, color: '#fc8d59', label: 'Skor 4 - Rawan (3,5 - 7 mm/hari)' },
+      { score: 3, color: '#fee08b', label: 'Skor 3 - Sedang (7 - 10,5 mm/hari)' },
+      { score: 2, color: '#91cf60', label: 'Skor 2 - Kurang Rawan (10,5 - 14 mm/hari)' },
+      { score: 1, color: '#1a9850', label: 'Skor 1 - Tidak Rawan (14 - 18 mm/hari)' }
+    ],
     valueItems: [
       { color: '#d73027', label: '0 – 3,5 mm/hari (Sangat Kering)' },
       { color: '#fc8d59', label: '3,5 – 7,0 mm/hari' },
@@ -354,7 +418,13 @@ const PARAMETERS_META = [
     name: 'Suhu Udara ERA5 (0.09)',
     file: './data_suhu_udara.geojson',
     defaultColor: '#f46d43',
-    scoreItems: SCORE_LEGEND_ITEMS,
+    scoreItems: [
+      { score: 5, color: '#d73027', label: 'Skor 5 - Sangat Rawan (25 - 35 °C)' },
+      { score: 4, color: '#fc8d59', label: 'Skor 4 - Rawan (22,8 - 25 °C)' },
+      { score: 3, color: '#fee08b', label: 'Skor 3 - Sedang (20,6 - 22,8 °C)' },
+      { score: 2, color: '#91cf60', label: 'Skor 2 - Kurang Rawan (18,4 - 20,6 °C)' },
+      { score: 1, color: '#1a9850', label: 'Skor 1 - Tidak Rawan (0 - 18,4 °C)' }
+    ],
     valueItems: [
       { color: '#a50026', label: '25,0 – 35,0 °C (Sangat Panas)' },
       { color: '#f46d43', label: '22,8 – 25,0 °C (Panas)' },
@@ -368,7 +438,13 @@ const PARAMETERS_META = [
     name: 'Lereng (0.06)',
     file: './data_lereng.geojson',
     defaultColor: '#fee08b',
-    scoreItems: SCORE_LEGEND_ITEMS,
+    scoreItems: [
+      { score: 5, color: '#d73027', label: 'Skor 5 - Sangat Landai (0 - 8 %)' },
+      { score: 4, color: '#fc8d59', label: 'Skor 4 - Landai (8 - 15 %)' },
+      { score: 3, color: '#fee08b', label: 'Skor 3 - Sedang (15 - 25 %)' },
+      { score: 2, color: '#91cf60', label: 'Skor 2 - Curam (25 - 45 %)' },
+      { score: 1, color: '#1a9850', label: 'Skor 1 - Sangat Curam (> 45 %)' }
+    ],
     valueItems: [
       { color: '#d73027', label: '0 – 8 % (Sangat Landai)' },
       { color: '#fc8d59', label: '8 – 15 % (Landai)' },
@@ -388,74 +464,55 @@ function getScoreColor(s) {
   return '#1a9850';
 }
 
-function getParameterFeatureStyle(paramId, feature, defaultColor, opacityVal, viewMode = 'nilai', isMapBiomasRaw = false) {
+function getParameterFeatureStyle(paramId, feature, defaultColor, opacityVal, viewMode = 'nilai') {
   const props = feature?.properties || {};
-  const rawSkor = Number(props.skor ?? props.SKOR ?? props.Skor ?? props.kelas ?? 1);
-  const rawNilai = extractLulcRawValue(props);
+  const rawVal = extractRawAttrValue(props) ?? 1;
 
-  if (viewMode === 'skor') {
-    const c = getScoreColor(rawSkor);
-    return { color: c, fillColor: c, weight: 0.3, fillOpacity: opacityVal };
+  // 1. Parameter Tutupan Lahan ([1, 4, 5, 6, 9])
+  if (paramId === 'lulc') {
+    const info = resolveLulcInfo(props);
+    if (viewMode === 'skor') {
+      const c = getLulcScoreColor(info.score);
+      return { color: c, fillColor: c, weight: 0.25, fillOpacity: opacityVal };
+    }
+    return { color: info.color, fillColor: info.color, weight: 0.25, fillOpacity: opacityVal };
   }
 
+  // 2. Parameter Lahan Gambut ([1, 5])
   if (paramId === 'peat') {
-    const isGambut = rawSkor >= 4 || (rawSkor === 1 && String(props.kelas || '').toLowerCase() === 'gambut') || Number(rawNilai) === 1;
+    const isGambut = rawVal >= 4 || String(props.layer_revi || '').toLowerCase() === 'gambut';
+    if (viewMode === 'skor') {
+      const c = isGambut ? '#d73027' : '#1a9850';
+      return { color: c, fillColor: c, weight: 0.3, fillOpacity: opacityVal };
+    }
     return {
       color: isGambut ? '#4e342e' : '#b2dfdb',
       fillColor: isGambut ? '#6d4c41' : '#e0f2f1',
-      weight: 0.35,
+      weight: 0.3,
       fillOpacity: opacityVal
     };
   }
 
-  if (paramId === 'lulc') {
-    const resolved = resolveLulcClass(rawNilai ?? rawSkor, isMapBiomasRaw);
-    const c = resolved?.color || getScoreColor(rawSkor);
-    return { color: c, fillColor: c, weight: 0.3, fillOpacity: opacityVal };
-  }
-
+  // 3. Parameter Aksesibilitas Jarak Jalan (Poligon Buffer Skor 1-5)
   if (paramId === 'access') {
-    if (rawNilai !== null) {
-      const v = Number(rawNilai);
-      const c = v <= 500 ? '#d73027' : v <= 1000 ? '#fc8d59' : v <= 2000 ? '#fee08b' : v <= 5000 ? '#91cf60' : '#1a9850';
-      return { color: c, fillColor: c, weight: 0.3, fillOpacity: opacityVal };
-    }
-    const c = getScoreColor(rawSkor);
-    return { color: c, fillColor: c, weight: 0.3, fillOpacity: opacityVal };
+    const c = getScoreColor(rawVal);
+    return { color: c, fillColor: c, weight: 0.2, fillOpacity: opacityVal };
   }
 
-  if (paramId === 'rain') {
-    if (rawNilai !== null) {
-      const v = Number(rawNilai);
-      const c = v <= 3.5 ? '#d73027' : v <= 7 ? '#fc8d59' : v <= 10.5 ? '#fee08b' : v <= 14 ? '#91cf60' : '#1a9850';
-      return { color: c, fillColor: c, weight: 0.3, fillOpacity: opacityVal };
-    }
-    const c = getScoreColor(rawSkor);
-    return { color: c, fillColor: c, weight: 0.3, fillOpacity: opacityVal };
-  }
-
+  // 4. Parameter Suhu Udara (Skor 1-5 vs Nilai Asli °C)
   if (paramId === 'temp') {
-    if (rawNilai !== null) {
-      const v = Number(rawNilai);
-      const c = v > 25 ? '#a50026' : v > 22.8 ? '#f46d43' : v > 20.6 ? '#fee08b' : v > 18.4 ? '#74add1' : '#313695';
-      return { color: c, fillColor: c, weight: 0.3, fillOpacity: opacityVal };
+    if (viewMode === 'skor') {
+      const c = getScoreColor(rawVal);
+      return { color: c, fillColor: c, weight: 0.25, fillOpacity: opacityVal };
     }
-    const tempByScore = { 5: '#a50026', 4: '#f46d43', 3: '#fee08b', 2: '#74add1', 1: '#313695' };
-    const c = tempByScore[rawSkor] || defaultColor;
-    return { color: c, fillColor: c, weight: 0.3, fillOpacity: opacityVal };
+    const tempByClass = { 5: '#a50026', 4: '#f46d43', 3: '#fee08b', 2: '#74add1', 1: '#313695' };
+    const c = tempByClass[rawVal] || '#313695';
+    return { color: c, fillColor: c, weight: 0.25, fillOpacity: opacityVal };
   }
 
-  if (paramId === 'slope') {
-    if (rawNilai !== null) {
-      const v = Number(rawNilai);
-      const c = v <= 8 ? '#d73027' : v <= 15 ? '#fc8d59' : v <= 25 ? '#fee08b' : v <= 45 ? '#91cf60' : '#1a9850';
-      return { color: c, fillColor: c, weight: 0.3, fillOpacity: opacityVal };
-    }
-    const c = getScoreColor(rawSkor);
-    return { color: c, fillColor: c, weight: 0.3, fillOpacity: opacityVal };
-  }
-
-  return { color: defaultColor, fillColor: defaultColor, weight: 0.4, fillOpacity: opacityVal };
+  // 5. Parameter Curah Hujan & Lereng (Skor 1-5 vs Nilai Asli)
+  const c = getScoreColor(rawVal);
+  return { color: c, fillColor: c, weight: 0.25, fillOpacity: opacityVal };
 }
 
 function getRawAqcDate(props) {
@@ -600,7 +657,7 @@ export default function App() {
   const [isAllTime, setIsAllTime] = useState(true);
   const [selectedDateIdx, setSelectedDateIdx] = useState(0);
 
-  // Layer Visibility & Opacity (Hotspot Model 2022–2025 & Hotspot Validasi 2026 TERPISAH)
+  // Layer Visibility & Opacity
   const [showHazard, setShowHazard] = useState(true);
   const [hazardOpacity, setHazardOpacity] = useState(0.9);
   const [showHotspotModel, setShowHotspotModel] = useState(true);
@@ -703,15 +760,16 @@ export default function App() {
     };
   }, []);
 
-  // Deteksi otomatis apakah data_tutupan_lahan.geojson memakai kode mentah MapBiomas (> 9)
-  const isLulcMapBiomasRaw = useMemo(() => {
-    const features = paramGeojsons.lulc?.features || [];
-    for (let i = 0; i < Math.min(features.length, 300); i++) {
-      const v = Number(extractLulcRawValue(features[i]?.properties));
-      if (!isNaN(v) && v > 9) return true;
+  // Bangun zona buffer jarak jalan secara otomatis jika data_jarak_jalan.geojson berupa garis OSM
+  const processedRoadGeojson = useMemo(() => {
+    const rawAccess = paramGeojsons.access;
+    if (!rawAccess?.features?.length) return null;
+    const firstGeomType = rawAccess.features[0]?.geometry?.type;
+    if (firstGeomType === 'LineString' || firstGeomType === 'MultiLineString') {
+      return buildRoadBufferGeoJSON(rawAccess, boundaryData?.features || []);
     }
-    return false;
-  }, [paramGeojsons.lulc]);
+    return rawAccess;
+  }, [paramGeojsons.access, boundaryData]);
 
   // Pisahkan Hotspot Model (2022–2025) & Hotspot Validasi (2026), lalu ekstrak tanggal unik AQC_Date
   const { hotspotsModel2022, hotspotsVal2026, uniqueAqcDates } = useMemo(() => {
@@ -1002,30 +1060,33 @@ export default function App() {
     // 2. Layer 6 Parameter
     paramLayerGroupRef.current.clearLayers();
     PARAMETERS_META.forEach(p => {
-      if (activeParams[p.id] && paramGeojsons[p.id]) {
+      const sourceGeo = p.id === 'access' ? processedRoadGeojson : paramGeojsons[p.id];
+      if (activeParams[p.id] && sourceGeo) {
         const mode = paramViewModes[p.id] || 'nilai';
-        L.geoJSON(paramGeojsons[p.id], {
+        L.geoJSON(sourceGeo, {
           pane: 'paramPane',
           style: (feature) => getParameterFeatureStyle(
             p.id,
             feature,
             p.defaultColor,
             paramOpacities[p.id] ?? 0.85,
-            mode,
-            isLulcMapBiomasRaw
+            mode
           ),
           onEachFeature: (feature, layer) => {
             const props = feature.properties || {};
-            const rawSkor = props.skor ?? props.SKOR ?? props.Skor ?? '-';
-            const rawNilai = extractLulcRawValue(props) ?? '-';
+            const rawVal = extractRawAttrValue(props) ?? '-';
             if (p.id === 'peat') {
-              const isGambut = Number(rawSkor) >= 4 || (Number(rawSkor) === 1 && String(props.kelas || '').toLowerCase() === 'gambut');
-              layer.bindTooltip(`Lahan Gambut: ${isGambut ? 'Gambut' : 'Non-Gambut'} | Skor: ${rawSkor}`, { sticky: true });
+              const isGambut = Number(rawVal) >= 4 || String(props.layer_revi || '').toLowerCase() === 'gambut';
+              layer.bindTooltip(`Lahan Gambut: ${isGambut ? 'Gambut (Skor 5)' : 'Non-Gambut (Skor 1)'}`, { sticky: true });
             } else if (p.id === 'lulc') {
-              const cls = resolveLulcClass(rawNilai, isLulcMapBiomasRaw);
-              layer.bindTooltip(`Tutupan Lahan: ${cls.name} | Skor: ${rawSkor}`, { sticky: true });
+              const info = resolveLulcInfo(props);
+              layer.bindTooltip(`Tutupan Lahan: ${info.name} | ${info.scoreLabel}`, { sticky: true });
+            } else if (p.id === 'access') {
+              const skor = props.skor ?? rawVal;
+              const lbl = props.nilai_label ?? '';
+              layer.bindTooltip(`Jarak Jalan: ${lbl} | Skor: ${skor}`, { sticky: true });
             } else {
-              layer.bindTooltip(`${p.name} | Nilai: ${rawNilai} | Skor: ${rawSkor}`, { sticky: true });
+              layer.bindTooltip(`${p.name} | Kelas/Skor: ${rawVal}`, { sticky: true });
             }
           }
         }).addTo(paramLayerGroupRef.current);
@@ -1101,10 +1162,10 @@ export default function App() {
     selectedRegencies, selectedBoundaryPolys, selectedClassFilter,
     showBoundary, boundaryOpacity, showHazard, hazardOpacity,
     showHotspotModel, hotspotModelOpacity, showHotspotVal, hotspotValOpacity,
-    activeParams, paramViewModes, paramGeojsons, paramOpacities, themeMode, isLulcMapBiomasRaw
+    activeParams, paramViewModes, paramGeojsons, processedRoadGeojson, paramOpacities, themeMode
   ]);
 
-  // KALKULASI LUAS PER KELAS & LUAS SELURUH 9 TUTUPAN LAHAN DI ZONA RAWAN BAHAYA (KELAS 4 & 5)
+  // KALKULASI LUAS PER KELAS & LUAS TUTUPAN LAHAN DI ZONA RAWAN BAHAYA (KELAS 4 & 5)
   const dashboardStats = useMemo(() => {
     const areaByClass = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
     const hsByClass = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
@@ -1147,17 +1208,15 @@ export default function App() {
     const highHsPct = totHs > 0 ? ((highHs / totHs) * 100).toFixed(1) : '95.3';
     const highAreaPct = totArea > 0 ? ((highArea / totArea) * 100).toFixed(1) : '6.6';
 
-    // Inisialisasi seluruh 9 kelas tutupan lahan agar semua 9 kelas selalu tampil lengkap
+    // Inisialisasi kelompok tutupan lahan sesuai data aktual [1, 4, 5, 6, 9]
     const highHazardLulcMap = {};
-    LULC_9_CLASSES.forEach(c => {
+    LULC_CLASSES_ACTUAL.forEach(c => {
       highHazardLulcMap[c.name] = { code: c.code, name: c.name, color: c.color, weightHa: 0, areaHa: 0 };
     });
 
     const lulcGeo = paramGeojsons.lulc;
     const isLulcReady = Boolean(hazardData?.features?.length && lulcGeo?.features?.length);
     if (isLulcReady) {
-      console.log('[CEK ATRIBUT TUTUPAN LAHAN]:', lulcGeo.features[0]?.properties);
-
       const highHazardParts = [];
       hazardData.features.forEach(f => {
         const k = Math.round(Number(f.properties?.kelas || 0));
@@ -1175,14 +1234,11 @@ export default function App() {
         }
       });
 
-      // Hitung luas irisan menggunakan grid titik sampel di dalam setiap poligon tutupan lahan
-      // agar tahan terhadap self-intersection pada poligon raster dan selaras dengan luas Kelas 4 & 5
       lulcGeo.features.forEach(lf => {
         if (!lf.geometry) return;
-        const rawVal = extractLulcRawValue(lf.properties);
-        const labelObj = resolveLulcClass(rawVal, isLulcMapBiomasRaw);
-        if (!highHazardLulcMap[labelObj.name]) {
-          highHazardLulcMap[labelObj.name] = { code: labelObj.code, name: labelObj.name, color: labelObj.color, weightHa: 0, areaHa: 0 };
+        const info = resolveLulcInfo(lf.properties);
+        if (!highHazardLulcMap[info.name]) {
+          highHazardLulcMap[info.name] = { code: info.code, name: info.name, color: info.color, weightHa: 0, areaHa: 0 };
         }
 
         try {
@@ -1193,7 +1249,10 @@ export default function App() {
             const overlappingHazards = highHazardParts.filter(h => bboxesOverlap(lBbox, h.bbox));
             if (overlappingHazards.length === 0) return;
 
-            const partAreaHa = turf.area(lPart) / 10000;
+            const partAreaHa = Number(lf.properties?.luas_ha) > 0
+              ? Number(lf.properties.luas_ha) / flatLulc.features.length
+              : (turf.area(lPart) / 10000);
+
             const widthDeg = Math.max(lBbox[2] - lBbox[0], 0.001);
             const heightDeg = Math.max(lBbox[3] - lBbox[1], 0.001);
             const cellStepKm = Math.max(0.375, Math.min(2.5, Math.sqrt((widthDeg * heightDeg) / 120) * 111));
@@ -1208,12 +1267,12 @@ export default function App() {
               }
               if (insideHazardCount > 0) {
                 const ratio = insideHazardCount / gridPts.features.length;
-                highHazardLulcMap[labelObj.name].weightHa += partAreaHa * ratio;
+                highHazardLulcMap[info.name].weightHa += partAreaHa * ratio;
               }
             } else {
               const centerPt = turf.pointOnFeature(lPart);
               if (overlappingHazards.some(h => turf.booleanPointInPolygon(centerPt, h.poly))) {
-                highHazardLulcMap[labelObj.name].weightHa += partAreaHa;
+                highHazardLulcMap[info.name].weightHa += partAreaHa;
               }
             }
           });
@@ -1222,7 +1281,6 @@ export default function App() {
         }
       });
 
-      // Kalibrasi proporsional agar total luas tutupan lahan di zona rawan sama persis dengan Total Kelas 4 & 5
       const rawSumHa = Object.values(highHazardLulcMap).reduce((s, x) => s + x.weightHa, 0);
       const scaleFactor = rawSumHa > 0 ? (highArea / rawSumHa) : 0;
       Object.values(highHazardLulcMap).forEach(item => {
@@ -1251,7 +1309,7 @@ export default function App() {
       successCurve: csvSuccessRate?.points || [],
       predictionCurve: csvPredictionRate?.points || []
     };
-  }, [hazardData, paramGeojsons.lulc, isLulcMapBiomasRaw, filteredHotspotsModel, filteredHotspotsVal, showHotspotModel, showHotspotVal, csvSuccessRate, csvPredictionRate]);
+  }, [hazardData, paramGeojsons.lulc, filteredHotspotsModel, filteredHotspotsVal, showHotspotModel, showHotspotVal, csvSuccessRate, csvPredictionRate]);
 
   // Simulasi Perhitungan Weighted Overlay On-the-Fly
   const simulatedResult = useMemo(() => {
@@ -1400,7 +1458,7 @@ export default function App() {
               </select>
             </div>
 
-            {/* Layer Utama & Transparansi (Hotspot Model & Hotspot Validasi TERPISAH) */}
+            {/* Layer Utama & Transparansi */}
             <div className="control-group">
               <label><Layers size={12} /> Transparansi Layer & Parameter</label>
               <div className="layer-list">
@@ -1561,7 +1619,7 @@ export default function App() {
 
           {isRightPanelOpen && (
             <>
-              {/* ALAT INSPEKSI DAMPAK LOKAL DENGAN TOMBOL AKTIVASI EKSPLISIT */}
+              {/* ALAT INSPEKSI DAMPAK LOKAL */}
               <div className="inspect-box top-inspect-box">
                 <div className="inspect-title-row">
                   <div className="inspect-title"><Crosshair size={12} /> Inspeksi Titik / Poligon Area Kajian</div>
@@ -1685,7 +1743,7 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* LUAS SELURUH 9 TUTUPAN LAHAN PADA ZONA RAWAN BAHAYA (KELAS 4 DAN KELAS 5) */}
+                  {/* LUAS TUTUPAN LAHAN PADA ZONA RAWAN BAHAYA (KELAS 4 DAN KELAS 5) */}
                   <div className="validation-list">
                     <div className="val-header">Luas Tutupan Lahan Zona Rawan Bahaya (Kelas 4 & 5):</div>
                     {dashboardStats.highHazardLulcList.length > 0 ? (
