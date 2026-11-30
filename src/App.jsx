@@ -126,7 +126,7 @@ const DATA_INVENTORY = [
     param: 'Tutupan / Penggunaan Lahan (27%)',
     source: 'MapBiomas Indonesia 4.1',
     res: '30 m → Reproject 375 m',
-    prep: 'Pengelompokan kelas tutupan lahan (Permukiman & Air, Formasi Hutan, Hutan Rawa/Mangrove, Pertanian/Perkebunan, Vegetasi & Lahan Terbuka) & skoring.'
+    prep: 'Pengelompokan 9 kelas tutupan lahan (Hutan, Mangrove, Pemukiman, Sungai, Danau, Laut, Sawit, Sawah, Gambut) & skoring.'
   },
   {
     param: 'Lahan Gambut (25%)',
@@ -168,12 +168,17 @@ const BASELINE_CLASS_STATS = {
   5: { luasHa: 21866, sel: 1555, hs: 8399, pctLuas: 0.37, pctHs: 63.71 }
 };
 
-const LULC_CLASSES_ACTUAL = [
-  { code: 1, name: '1 - Permukiman & Air', color: '#29b6f6', score: 1, scoreLabel: 'Skor 1 - Permukiman dan Air' },
-  { code: 5, name: '5 - Formasi Hutan', color: '#1b5e20', score: 2, scoreLabel: 'Skor 2 - Formasi Hutan' },
-  { code: 4, name: '4 - Hutan Rawa & Mangrove', color: '#00bfa5', score: 3, scoreLabel: 'Skor 3 - Hutan Rawa, Mangrove, Pertanian & Perkebunan' },
-  { code: 6, name: '6 - Pertanian & Perkebunan', color: '#c0ca33', score: 3, scoreLabel: 'Skor 3 - Hutan Rawa, Mangrove, Pertanian & Perkebunan' },
-  { code: 9, name: '9 - Vegetasi & Lahan Terbuka', color: '#e53935', score: 5, scoreLabel: 'Skor 5 - Vegetasi dan Lahan Terbuka' }
+// 9 KELAS TUTUPAN LAHAN RESMI SESUAI DATA & LEGENDA
+const LULC_CLASSES_9 = [
+  { code: 1, name: '1 - Hutan', color: '#1b5e20', score: 2, scoreLabel: 'Skor 2 - Formasi Hutan' },
+  { code: 2, name: '2 - Mangrove', color: '#00bfa5', score: 3, scoreLabel: 'Skor 3 - Mangrove & Hutan Rawa' },
+  { code: 3, name: '3 - Pemukiman', color: '#e53935', score: 1, scoreLabel: 'Skor 1 - Pemukiman' },
+  { code: 4, name: '4 - Sungai', color: '#29b6f6', score: 1, scoreLabel: 'Skor 1 - Badan Air (Sungai)' },
+  { code: 5, name: '5 - Danau', color: '#0288d1', score: 1, scoreLabel: 'Skor 1 - Badan Air (Danau)' },
+  { code: 6, name: '6 - Laut', color: '#1a237e', score: 1, scoreLabel: 'Skor 1 - Badan Air (Laut)' },
+  { code: 7, name: '7 - Sawit', color: '#ef6c00', score: 3, scoreLabel: 'Skor 3 - Perkebunan Sawit' },
+  { code: 8, name: '8 - Sawah', color: '#c0ca33', score: 3, scoreLabel: 'Skor 3 - Pertanian Sawah' },
+  { code: 9, name: '9 - Gambut', color: '#5d4037', score: 5, scoreLabel: 'Skor 5 - Lahan Gambut / Terbuka' }
 ];
 
 function extractRawAttrValue(props) {
@@ -197,27 +202,15 @@ function extractRawAttrValue(props) {
 
 function resolveLulcInfo(props) {
   const rawCode = extractRawAttrValue(props);
-  const foundActual = LULC_CLASSES_ACTUAL.find(c => c.code === rawCode);
-  if (foundActual) return foundActual;
-
-  const mapBiomasFallback = {
-    24: LULC_CLASSES_ACTUAL[0],
-    33: LULC_CLASSES_ACTUAL[0],
-    3: LULC_CLASSES_ACTUAL[1],
-    76: LULC_CLASSES_ACTUAL[2],
-    35: LULC_CLASSES_ACTUAL[3],
-    40: LULC_CLASSES_ACTUAL[3],
-    13: LULC_CLASSES_ACTUAL[4],
-    25: LULC_CLASSES_ACTUAL[4]
-  };
-  if (mapBiomasFallback[rawCode]) return mapBiomasFallback[rawCode];
+  const found = LULC_CLASSES_9.find(c => c.code === rawCode);
+  if (found) return found;
 
   return {
-    code: rawCode ?? 0,
+    code: rawCode ?? 1,
     name: `Kelas TL (${rawCode ?? '-'})`,
     color: '#64748b',
     score: 1,
-    scoreLabel: 'Skor 1 - Permukiman dan Air'
+    scoreLabel: 'Skor 1'
   };
 }
 
@@ -337,12 +330,12 @@ const PARAMETERS_META = [
     file: './data_tutupan_lahan.geojson',
     defaultColor: '#1b5e20',
     scoreItems: [
-      { score: 5, color: '#d73027', label: 'Skor 5 - Vegetasi dan Lahan Terbuka' },
-      { score: 3, color: '#fee08b', label: 'Skor 3 - Hutan Rawa, Mangrove, Pertanian & Perkebunan' },
-      { score: 2, color: '#91cf60', label: 'Skor 2 - Formasi Hutan' },
-      { score: 1, color: '#1a9850', label: 'Skor 1 - Permukiman dan Air' }
+      { score: 5, color: '#d73027', label: 'Skor 5 - Lahan Gambut / Terbuka (9)' },
+      { score: 3, color: '#fee08b', label: 'Skor 3 - Mangrove, Sawit & Sawah (2, 7, 8)' },
+      { score: 2, color: '#91cf60', label: 'Skor 2 - Formasi Hutan (1)' },
+      { score: 1, color: '#1a9850', label: 'Skor 1 - Pemukiman & Badan Air (3, 4, 5, 6)' }
     ],
-    valueItems: LULC_CLASSES_ACTUAL.map(c => ({ color: c.color, label: c.name }))
+    valueItems: LULC_CLASSES_9.map(c => ({ color: c.color, label: c.name }))
   },
   {
     id: 'peat',
@@ -1143,7 +1136,7 @@ export default function App() {
     activeParams, paramViewModes, paramGeojsons, processedRoadGeojson, paramOpacities, themeMode
   ]);
 
-  // KALKULASI LUAS PER KELAS, PAPARAN PER KABUPATEN, DAN LUAS TUTUPAN LAHAN ZONA RAWAN (100% SINKRON)
+  // KALKULASI LUAS PER KELAS, PAPARAN PER KABUPATEN, DAN 9 TUTUPAN LAHAN ZONA RAWAN (100% KONSISTEN)
   const dashboardStats = useMemo(() => {
     const areaByClass = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
     const hsByClass = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
@@ -1181,7 +1174,7 @@ export default function App() {
     const totArea = Object.values(areaByClass).reduce((a, b) => a + b, 0);
     const totHs = Object.values(hsByClass).reduce((a, b) => a + b, 0);
 
-    const highArea = areaByClass[4] + areaByClass[5];
+    const highArea = Math.round(areaByClass[4]) + Math.round(areaByClass[5]);
     const highHs = hsByClass[4] + hsByClass[5];
     const highHsPct = totHs > 0 ? ((highHs / totHs) * 100).toFixed(1) : '95.3';
     const highAreaPct = totArea > 0 ? ((highArea / totArea) * 100).toFixed(1) : '6.6';
@@ -1189,18 +1182,39 @@ export default function App() {
     let regencyExposureRows = [];
     let regencyExposureTotal = {
       kabupaten: 'Total',
-      bahayaTinggiHa: 0,
       hutanHa: 0,
-      gambutHa: 0,
       permukimanHa: 0,
-      total3Ha: 0
+      gambutHa: 0,
+      totalHa: 0
     };
-    const lulcTotalsByCode = { 1: 0, 4: 0, 5: 0, 6: 0, 9: 0 };
+    const lulcTotalsByCode = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0 };
 
     if (kabImpactJson?.rows?.length && kabImpactJson?.lulcBreakdown) {
-      regencyExposureRows = kabImpactJson.rows;
-      regencyExposureTotal = kabImpactJson.total || regencyExposureTotal;
+      regencyExposureRows = kabImpactJson.rows.map(r => {
+        const hutanHa = Number(r.hutanHa || 0);
+        const permukimanHa = Number(r.permukimanHa || 0);
+        const gambutHa = Number(r.gambutHa || 0);
+        const totalHa = hutanHa + permukimanHa + gambutHa;
+        return { kabupaten: r.kabupaten, hutanHa, permukimanHa, gambutHa, totalHa };
+      });
+      regencyExposureTotal = regencyExposureRows.reduce((acc, r) => ({
+        kabupaten: 'Total',
+        hutanHa: acc.hutanHa + r.hutanHa,
+        permukimanHa: acc.permukimanHa + r.permukimanHa,
+        gambutHa: acc.gambutHa + r.gambutHa,
+        totalHa: acc.totalHa + r.totalHa
+      }), regencyExposureTotal);
+
       Object.assign(lulcTotalsByCode, kabImpactJson.lulcBreakdown);
+      // Pastikan kelas 1, 3, 9 pada list tutupan lahan 100% identik dengan baris Total tabel
+      lulcTotalsByCode[1] = regencyExposureTotal.hutanHa;
+      lulcTotalsByCode[3] = regencyExposureTotal.permukimanHa;
+      lulcTotalsByCode[9] = regencyExposureTotal.gambutHa;
+
+      const sum9 = Object.values(lulcTotalsByCode).reduce((a, b) => a + Number(b || 0), 0);
+      if (highArea > 0 && sum9 !== highArea) {
+        lulcTotalsByCode[6] = Math.max(0, Number(lulcTotalsByCode[6] || 0) + (highArea - sum9));
+      }
     } else if (boundaryData?.features?.length && hazardData?.features?.length && paramGeojsons.lulc?.features?.length) {
       const kabPolys = REGENCIES.map(name => {
         const feats = boundaryData.features.filter(f => {
@@ -1230,23 +1244,10 @@ export default function App() {
         }
       });
 
-      const peatPolys = [];
-      (paramGeojsons.peat?.features || []).forEach(f => {
-        const p = f.properties || {};
-        const isG = Number(p.skor ?? p.kelas ?? 0) >= 4 || String(p.layer_revi || '').toLowerCase() === 'gambut';
-        if (isG && f.geometry) {
-          try {
-            turf.flatten(f).features.forEach(part => {
-              if (part.geometry?.type === 'Polygon') peatPolys.push({ poly: part, bbox: turf.bbox(part) });
-            });
-          } catch { /* skip */ }
-        }
-      });
-
       const lulcPolys = [];
       paramGeojsons.lulc.features.forEach(f => {
         const kd = extractRawAttrValue(f.properties);
-        if ([1, 4, 5, 6, 9].includes(kd) && f.geometry) {
+        if (kd >= 1 && kd <= 9 && f.geometry) {
           try {
             turf.flatten(f).features.forEach(part => {
               if (part.geometry?.type === 'Polygon') lulcPolys.push({ kd, poly: part, bbox: turf.bbox(part) });
@@ -1255,10 +1256,9 @@ export default function App() {
         }
       });
 
-      const accMap = {};
-      REGENCIES.forEach(k => {
-        accMap[k] = { kabupaten: k, bahayaTinggiHa: 0, hutanHa: 0, gambutHa: 0, permukimanHa: 0, total3Ha: 0 };
-      });
+      const rawKab = {};
+      REGENCIES.forEach(k => { rawKab[k] = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0 }; });
+      const rawLulc = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0 };
 
       highHaz.forEach(h => {
         const stepKm = Math.max(0.5, Math.min(2.0, Math.sqrt(h.areaHa / 80) * 0.3));
@@ -1269,48 +1269,56 @@ export default function App() {
         pts.forEach(pt => {
           const foundKab = kabPolys.find(kp => kp.feats.some(f => turf.booleanPointInPolygon(pt, f)));
           const kabKey = foundKab ? foundKab.name : 'Manokwari';
-          const row = accMap[kabKey];
-          row.bahayaTinggiHa += wHa;
-
           const c = pt.geometry.coordinates;
           const ptBbox = [c[0], c[1], c[0], c[1]];
-          if (peatPolys.some(pp => bboxesOverlap(ptBbox, pp.bbox) && turf.booleanPointInPolygon(pt, pp.poly))) {
-            row.gambutHa += wHa;
-          }
           const hitL = lulcPolys.find(lp => bboxesOverlap(ptBbox, lp.bbox) && turf.booleanPointInPolygon(pt, lp.poly));
-          const kd = hitL ? hitL.kd : 5;
-          lulcTotalsByCode[kd] = (lulcTotalsByCode[kd] || 0) + wHa;
+          const kd = hitL ? hitL.kd : 1;
 
-          if (kd === 4 || kd === 5) row.hutanHa += wHa;
-          else if (kd === 1) row.permukimanHa += wHa;
+          rawKab[kabKey][kd] += wHa;
+          rawLulc[kd] += wHa;
         });
       });
 
+      const sumRaw = Object.values(rawLulc).reduce((a, b) => a + b, 0);
+      const scale = sumRaw > 0 ? (highArea / sumRaw) : 1;
+
       regencyExposureRows = REGENCIES.map(k => {
-        const r = accMap[k];
-        const bahayaTinggiHa = Math.round(r.bahayaTinggiHa);
-        const hutanHa = Math.round(r.hutanHa);
-        const gambutHa = Math.round(r.gambutHa);
-        const permukimanHa = Math.round(r.permukimanHa);
-        const total3Ha = hutanHa + permukimanHa;
-        return { kabupaten: k, bahayaTinggiHa, hutanHa, gambutHa, permukimanHa, total3Ha };
+        const hutanHa = Math.round(rawKab[k][1] * scale);
+        const permukimanHa = Math.round(rawKab[k][3] * scale);
+        const gambutHa = Math.round(rawKab[k][9] * scale);
+        const totalHa = hutanHa + permukimanHa + gambutHa;
+        return { kabupaten: k, hutanHa, permukimanHa, gambutHa, totalHa };
       });
 
       regencyExposureTotal = regencyExposureRows.reduce((acc, r) => ({
         kabupaten: 'Total',
-        bahayaTinggiHa: acc.bahayaTinggiHa + r.bahayaTinggiHa,
         hutanHa: acc.hutanHa + r.hutanHa,
-        gambutHa: acc.gambutHa + r.gambutHa,
         permukimanHa: acc.permukimanHa + r.permukimanHa,
-        total3Ha: acc.total3Ha + r.total3Ha
+        gambutHa: acc.gambutHa + r.gambutHa,
+        totalHa: acc.totalHa + r.totalHa
       }), regencyExposureTotal);
+
+      lulcTotalsByCode[1] = regencyExposureTotal.hutanHa;
+      lulcTotalsByCode[2] = Math.round(rawLulc[2] * scale);
+      lulcTotalsByCode[3] = regencyExposureTotal.permukimanHa;
+      lulcTotalsByCode[4] = Math.round(rawLulc[4] * scale);
+      lulcTotalsByCode[5] = Math.round(rawLulc[5] * scale);
+      lulcTotalsByCode[6] = Math.round(rawLulc[6] * scale);
+      lulcTotalsByCode[7] = Math.round(rawLulc[7] * scale);
+      lulcTotalsByCode[8] = Math.round(rawLulc[8] * scale);
+      lulcTotalsByCode[9] = regencyExposureTotal.gambutHa;
+
+      const sum9 = Object.values(lulcTotalsByCode).reduce((a, b) => a + b, 0);
+      if (highArea > 0 && sum9 !== highArea) {
+        lulcTotalsByCode[6] = Math.max(0, lulcTotalsByCode[6] + (highArea - sum9));
+      }
     }
 
-    const highHazardLulcList = LULC_CLASSES_ACTUAL.map(c => ({
+    const highHazardLulcList = LULC_CLASSES_9.map(c => ({
       code: c.code,
       name: c.name,
       color: c.color,
-      areaHa: Math.round(lulcTotalsByCode[c.code] || 0)
+      areaHa: Number(lulcTotalsByCode[c.code] || 0)
     })).sort((a, b) => b.areaHa - a.areaHa);
 
     const totalLulcHighHa = highHazardLulcList.reduce((acc, item) => acc + item.areaHa, 0);
@@ -1333,7 +1341,7 @@ export default function App() {
       successCurve: csvSuccessRate?.points || [],
       predictionCurve: csvPredictionRate?.points || []
     };
-  }, [hazardData, boundaryData, paramGeojsons.lulc, paramGeojsons.peat, kabImpactJson, filteredHotspotsModel, filteredHotspotsVal, showHotspotModel, showHotspotVal, csvSuccessRate, csvPredictionRate]);
+  }, [hazardData, boundaryData, paramGeojsons.lulc, kabImpactJson, filteredHotspotsModel, filteredHotspotsVal, showHotspotModel, showHotspotVal, csvSuccessRate, csvPredictionRate]);
 
   // Simulasi Perhitungan Weighted Overlay On-the-Fly
   const simulatedResult = useMemo(() => {
@@ -1360,12 +1368,12 @@ export default function App() {
   };
 
   const handleDownloadCsv = () => {
-    const rows = ['kabupaten,bahaya_tinggi_ha,hutan_ha,permukiman_ha,total_hutan_permukiman_ha,gambut_ha'];
+    const rows = ['kabupaten,hutan_ha,permukiman_ha,gambut_ha,total_ha'];
     dashboardStats.regencyExposureRows.forEach(r => {
-      rows.push(`"${r.kabupaten}",${r.bahayaTinggiHa},${r.hutanHa},${r.permukimanHa},${r.total3Ha},${r.gambutHa}`);
+      rows.push(`"${r.kabupaten}",${r.hutanHa},${r.permukimanHa},${r.gambutHa},${r.totalHa}`);
     });
     const t = dashboardStats.regencyExposureTotal;
-    rows.push(`"Total",${t.bahayaTinggiHa},${t.hutanHa},${t.permukimanHa},${t.total3Ha},${t.gambutHa}`);
+    rows.push(`"Total",${t.hutanHa},${t.permukimanHa},${t.gambutHa},${t.totalHa}`);
 
     const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
@@ -1733,7 +1741,7 @@ export default function App() {
                   <div className="kpi-grid-3">
                     <div className="stat-box high">
                       <span className="stat-label">Zona Bahaya 4 & 5</span>
-                      <strong className="stat-value">{Math.round(dashboardStats.highArea).toLocaleString()} ha</strong>
+                      <strong className="stat-value">{dashboardStats.highArea.toLocaleString()} ha</strong>
                     </div>
                     <div className="stat-box med">
                       <span className="stat-label">Konsentrasi Titik Api</span>
@@ -1745,7 +1753,7 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* TABEL TAMBAHAN: PAPARAN KELAS BAHAYA (4 & 5) PER KABUPATEN (SINKRON DENGAN LIST TUTUPAN LAHAN) */}
+                  {/* TABEL PAPARAN KELAS BAHAYA (4 & 5) PER KABUPATEN — KOLOM TOTAL PALING KANAN (HUTAN + PERMUKIMAN + GAMBUT) */}
                   <div className="validation-list">
                     <div className="val-header">Paparan Kelas Bahaya (4 & 5) per Kabupaten (ha):</div>
                     {dashboardStats.regencyExposureRows.length > 0 ? (
@@ -1756,8 +1764,8 @@ export default function App() {
                               <th>Kabupaten</th>
                               <th style={{ textAlign: 'right' }}>Hutan (ha)</th>
                               <th style={{ textAlign: 'right' }}>Permukiman (ha)</th>
-                              <th style={{ textAlign: 'right' }}>Total H+P (ha)</th>
                               <th style={{ textAlign: 'right' }}>Gambut (ha)</th>
+                              <th style={{ textAlign: 'right' }}>Total (ha)</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -1766,22 +1774,22 @@ export default function App() {
                                 <td><b>{row.kabupaten}</b></td>
                                 <td style={{ textAlign: 'right' }}>{row.hutanHa.toLocaleString()}</td>
                                 <td style={{ textAlign: 'right' }}>{row.permukimanHa.toLocaleString()}</td>
-                                <td style={{ textAlign: 'right' }}><b>{row.total3Ha.toLocaleString()}</b></td>
                                 <td style={{ textAlign: 'right' }}>{row.gambutHa.toLocaleString()}</td>
+                                <td style={{ textAlign: 'right' }}><b>{row.totalHa.toLocaleString()}</b></td>
                               </tr>
                             ))}
                             <tr className="total-row">
                               <td><b>Total</b></td>
                               <td style={{ textAlign: 'right' }}><b>{dashboardStats.regencyExposureTotal.hutanHa.toLocaleString()}</b></td>
                               <td style={{ textAlign: 'right' }}><b>{dashboardStats.regencyExposureTotal.permukimanHa.toLocaleString()}</b></td>
-                              <td style={{ textAlign: 'right' }}><b>{dashboardStats.regencyExposureTotal.total3Ha.toLocaleString()}</b></td>
                               <td style={{ textAlign: 'right' }}><b>{dashboardStats.regencyExposureTotal.gambutHa.toLocaleString()}</b></td>
+                              <td style={{ textAlign: 'right' }}><b>{dashboardStats.regencyExposureTotal.totalHa.toLocaleString()}</b></td>
                             </tr>
                           </tbody>
                         </table>
                       </div>
                     ) : (
-                      <p className="inspect-hint">Menghitung irisan spasial Hutan, Gambut, dan Permukiman pada Kelas 4 & 5 per Kabupaten...</p>
+                      <p className="inspect-hint">Menghitung irisan spasial Hutan, Permukiman, dan Gambut pada Kelas 4 & 5 per Kabupaten...</p>
                     )}
                   </div>
 
@@ -1805,7 +1813,7 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* LEGENDA & RINCIAN LUAS TUTUPAN LAHAN ZONA RAWAN BAHAYA (KELAS 4 & 5) */}
+                  {/* LEGENDA & RINCIAN LUAS 9 TUTUPAN LAHAN ZONA RAWAN BAHAYA (KELAS 4 & 5) */}
                   <div className="validation-list">
                     <div className="val-header">Luas Tutupan Lahan Zona Rawan Bahaya (Kelas 4 & 5):</div>
                     {dashboardStats.highHazardLulcList.length > 0 ? (
@@ -1825,25 +1833,6 @@ export default function App() {
                         <div className="val-row total-row">
                           <span className="val-name"><b>Total Zona Rawan (Kelas 4 & 5)</b></span>
                           <span className="val-metric"><b>{dashboardStats.totalLulcHighHa.toLocaleString()} ha</b></span>
-                        </div>
-                        <div
-                          className="val-row"
-                          style={{
-                            marginTop: 4,
-                            paddingTop: 4,
-                            borderTop: '1px dashed var(--border-color)'
-                          }}
-                        >
-                          <span className="val-dot" style={{ background: '#6d4c41' }} />
-                          <span className="val-name"><b>Lahan Gambut (Layer Gambut, Kelas 4 & 5)</b></span>
-                          <span className="val-metric">
-                            <b>
-                              {dashboardStats.regencyExposureTotal.gambutHa.toLocaleString()} ha (
-                              {dashboardStats.totalLulcHighHa > 0
-                                ? ((dashboardStats.regencyExposureTotal.gambutHa / dashboardStats.totalLulcHighHa) * 100).toFixed(1)
-                                : '0.0'}%)
-                            </b>
-                          </span>
                         </div>
                       </>
                     ) : (

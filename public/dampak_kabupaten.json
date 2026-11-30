@@ -1,75 +1,72 @@
 {
+  "totalHighHazardHa": 394558,
   "rows": [
     {
       "kabupaten": "Manokwari",
-      "bahayaTinggiHa": 2342,
-      "hutanHa": 1906,
-      "gambutHa": 355,
-      "permukimanHa": 421,
-      "total3Ha": 2327
+      "hutanHa": 1481,
+      "permukimanHa": 51,
+      "gambutHa": 0,
+      "totalHa": 1532
     },
     {
       "kabupaten": "Manokwari Selatan",
-      "bahayaTinggiHa": 208,
       "hutanHa": 208,
-      "gambutHa": 85,
       "permukimanHa": 0,
-      "total3Ha": 208
+      "gambutHa": 0,
+      "totalHa": 208
     },
     {
       "kabupaten": "Pegunungan Arfak",
-      "bahayaTinggiHa": 1197,
-      "hutanHa": 1197,
-      "gambutHa": 876,
-      "permukimanHa": 0,
-      "total3Ha": 1197
+      "hutanHa": 1076,
+      "permukimanHa": 58,
+      "gambutHa": 0,
+      "totalHa": 1134
     },
     {
       "kabupaten": "Teluk Wondama",
-      "bahayaTinggiHa": 15396,
-      "hutanHa": 15358,
-      "gambutHa": 4982,
-      "permukimanHa": 37,
-      "total3Ha": 15395
+      "hutanHa": 14153,
+      "permukimanHa": 250,
+      "gambutHa": 0,
+      "totalHa": 14403
     },
     {
       "kabupaten": "Teluk Bintuni",
-      "bahayaTinggiHa": 280501,
-      "hutanHa": 256621,
-      "gambutHa": 267637,
-      "permukimanHa": 13612,
-      "total3Ha": 270233
+      "hutanHa": 251425,
+      "permukimanHa": 5242,
+      "gambutHa": 3225,
+      "totalHa": 259892
     },
     {
       "kabupaten": "Fakfak",
-      "bahayaTinggiHa": 10635,
-      "hutanHa": 10031,
-      "gambutHa": 9709,
-      "permukimanHa": 328,
-      "total3Ha": 10359
+      "hutanHa": 10169,
+      "permukimanHa": 0,
+      "gambutHa": 0,
+      "totalHa": 10169
     },
     {
       "kabupaten": "Kaimana",
-      "bahayaTinggiHa": 84280,
-      "hutanHa": 77578,
-      "gambutHa": 67374,
-      "permukimanHa": 3858,
-      "total3Ha": 81436
+      "hutanHa": 76680,
+      "permukimanHa": 1450,
+      "gambutHa": 896,
+      "totalHa": 79026
     }
   ],
   "total": {
     "kabupaten": "Total",
-    "bahayaTinggiHa": 394559,
-    "hutanHa": 362899,
-    "gambutHa": 351018,
-    "permukimanHa": 18256,
-    "total3Ha": 381155
+    "hutanHa": 355192,
+    "permukimanHa": 7051,
+    "gambutHa": 4121,
+    "totalHa": 366364
   },
   "lulcBreakdown": {
-    "1": 18258,
-    "4": 8353,
-    "5": 354547,
-    "6": 5759,
-    "9": 7642
+    "1": 355192,
+    "2": 9050,
+    "3": 7051,
+    "4": 8374,
+    "5": 3519,
+    "6": 3242,
+    "7": 2297,
+    "8": 1712,
+    "9": 4121
   }
 }
