@@ -1067,3 +1067,55 @@ html, body, #root {
   font-size: calc(10px * var(--font-scale));
   line-height: 1.4;
 }
+
+/* TAMBAHAN REVISI: DROPDOWN NILAI/SKOR PARAMETER, LEGENDA KANAN PETA, & INSPEKSI ATAS */
+.param-row-with-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding-right: 6px;
+}
+
+.param-mode-select {
+  background: var(--bg-panel);
+  border: 1px solid var(--accent-orange);
+  color: var(--accent-red);
+  font-size: calc(9.5px * var(--font-scale));
+  font-weight: 700;
+  padding: 2px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.map-right-legend {
+  position: absolute;
+  bottom: 124px;
+  right: 48px;
+  z-index: 1000;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 7px 10px;
+  box-shadow: 0 4px 14px var(--shadow-color);
+  min-width: 185px;
+}
+
+.map-right-legend h4 {
+  font-size: calc(10.5px * var(--font-scale));
+  color: var(--accent-red);
+  margin-bottom: 4px;
+}
+
+.top-inspect-box {
+  margin-bottom: 8px;
+  border-left: 3px solid var(--accent-red);
+}
+
+.kpi-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin-bottom: 8px;
+}
