@@ -1,0 +1,68 @@
+{
+  "rows": [
+    {
+      "kabupaten": "Manokwari",
+      "bahayaTinggiHa": 424,
+      "hutanHa": 0,
+      "gambutHa": 355,
+      "permukimanHa": 399,
+      "total3Ha": 754
+    },
+    {
+      "kabupaten": "Manokwari Selatan",
+      "bahayaTinggiHa": 208,
+      "hutanHa": 0,
+      "gambutHa": 85,
+      "permukimanHa": 208,
+      "total3Ha": 293
+    },
+    {
+      "kabupaten": "Pegunungan Arfak",
+      "bahayaTinggiHa": 1197,
+      "hutanHa": 0,
+      "gambutHa": 876,
+      "permukimanHa": 1061,
+      "total3Ha": 1937
+    },
+    {
+      "kabupaten": "Teluk Wondama",
+      "bahayaTinggiHa": 15396,
+      "hutanHa": 52,
+      "gambutHa": 4982,
+      "permukimanHa": 14076,
+      "total3Ha": 19110
+    },
+    {
+      "kabupaten": "Teluk Bintuni",
+      "bahayaTinggiHa": 280499,
+      "hutanHa": 8155,
+      "gambutHa": 267627,
+      "permukimanHa": 234276,
+      "total3Ha": 510058
+    },
+    {
+      "kabupaten": "Fakfak",
+      "bahayaTinggiHa": 10635,
+      "hutanHa": 50,
+      "gambutHa": 9696,
+      "permukimanHa": 9824,
+      "total3Ha": 19570
+    },
+    {
+      "kabupaten": "Kaimana",
+      "bahayaTinggiHa": 84285,
+      "hutanHa": 2098,
+      "gambutHa": 67400,
+      "permukimanHa": 70310,
+      "total3Ha": 139808
+    }
+  ],
+  "total": {
+    "kabupaten": "Total",
+    "bahayaTinggiHa": 392644,
+    "hutanHa": 10355,
+    "gambutHa": 351021,
+    "permukimanHa": 330154,
+    "total3Ha": 691530
+  }
+}

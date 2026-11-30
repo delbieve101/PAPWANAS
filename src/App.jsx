@@ -33,8 +33,8 @@ const BASEMAPS = {
 
 // 2. KONSTANTA WILAYAH & BOBOT SINTESIS 8 LITERATUR
 const REGENCIES = [
-  'Fakfak', 'Kaimana', 'Manokwari', 'Manokwari Selatan',
-  'Pegunungan Arfak', 'Teluk Bintuni', 'Teluk Wondama'
+  'Manokwari', 'Manokwari Selatan', 'Pegunungan Arfak',
+  'Teluk Wondama', 'Teluk Bintuni', 'Fakfak', 'Kaimana'
 ];
 
 function normalizeKabName(rawName) {
@@ -168,7 +168,6 @@ const BASELINE_CLASS_STATS = {
   5: { luasHa: 21866, sel: 1555, hs: 8399, pctLuas: 0.37, pctHs: 63.71 }
 };
 
-// PEMETAAN TUTUPAN LAHAN SESUAI DATA GEOJSON AKTUAL (KODE [1, 4, 5, 6, 9]) & BAB METODOLOGI/HASIL
 const LULC_CLASSES_ACTUAL = [
   { code: 1, name: '1 - Permukiman & Air', color: '#29b6f6', score: 1, scoreLabel: 'Skor 1 - Permukiman dan Air' },
   { code: 5, name: '5 - Formasi Hutan', color: '#1b5e20', score: 2, scoreLabel: 'Skor 2 - Formasi Hutan' },
@@ -198,11 +197,9 @@ function extractRawAttrValue(props) {
 
 function resolveLulcInfo(props) {
   const rawCode = extractRawAttrValue(props);
-  // Dukungan kode aktual GeoJSON [1, 4, 5, 6, 9]
   const foundActual = LULC_CLASSES_ACTUAL.find(c => c.code === rawCode);
   if (foundActual) return foundActual;
 
-  // Dukungan fallback jika memakai kode mentah MapBiomas [3, 5, 13, 24, 25, 33, 35, 40, 76]
   const mapBiomasFallback = {
     24: LULC_CLASSES_ACTUAL[0],
     33: LULC_CLASSES_ACTUAL[0],
@@ -235,7 +232,6 @@ function bboxesOverlap(b1, b2) {
   return !(b2[0] > b1[2] || b2[2] < b1[0] || b2[1] > b1[3] || b2[3] < b1[1]);
 }
 
-// MEMBANGUN ZONA BUFFER BERTINGKAT DARI DATA JARINGAN JALAN OSM (SESUAI BAB HASIL HAL. 9)
 function buildRoadBufferGeoJSON(roadGeojson, boundaryFeatures) {
   if (!roadGeojson?.features?.length) return null;
 
@@ -244,7 +240,6 @@ function buildRoadBufferGeoJSON(roadGeojson, boundaryFeatures) {
   );
   if (lineFeatures.length === 0) return null;
 
-  // Sederhanakan geometri jalan sedikit agar proses buffer di browser berjalan cepat (< 1 detik)
   const simplifiedLines = lineFeatures.map(f => {
     try {
       return turf.simplify(f, { tolerance: 0.0025, highQuality: false });
@@ -254,7 +249,6 @@ function buildRoadBufferGeoJSON(roadGeojson, boundaryFeatures) {
   });
   const fcLines = turf.featureCollection(simplifiedLines);
 
-  // Urutan dari ring terluar (Skor 2) ke terdalam (Skor 5) agar bertumpuk rapi
   const rings = [
     { skor: 2, distKm: 5.0, label: '2 - 5 km (Rendah)' },
     { skor: 3, distKm: 2.0, label: '1 - 2 km (Sedang)' },
@@ -264,7 +258,6 @@ function buildRoadBufferGeoJSON(roadGeojson, boundaryFeatures) {
 
   const outputFeatures = [];
 
-  // Latar belakang > 5 km (Skor 1) dari batas Papua Barat
   if (boundaryFeatures?.length) {
     boundaryFeatures.forEach(bf => {
       if (bf.geometry?.type === 'Polygon' || bf.geometry?.type === 'MultiPolygon') {
@@ -292,7 +285,7 @@ function buildRoadBufferGeoJSON(roadGeojson, boundaryFeatures) {
         });
       }
     } catch {
-      // Lewati jika ada segmen jalan invalid
+      // Skip invalid segment
     }
   }
 
@@ -336,14 +329,6 @@ const HAZARD_CLASSES = {
     impact: 'Ekosistem hutan primer basah / badan air terjaga dengan tingkat kerentanan api minimal.'
   }
 };
-
-const SCORE_LEGEND_ITEMS = [
-  { score: 5, color: '#d73027', label: 'Skor 5 - Sangat Rawan' },
-  { score: 4, color: '#fc8d59', label: 'Skor 4 - Rawan' },
-  { score: 3, color: '#fee08b', label: 'Skor 3 - Sedang' },
-  { score: 2, color: '#91cf60', label: 'Skor 2 - Kurang Rawan' },
-  { score: 1, color: '#1a9850', label: 'Skor 1 - Tidak Rawan' }
-];
 
 const PARAMETERS_META = [
   {
@@ -468,7 +453,6 @@ function getParameterFeatureStyle(paramId, feature, defaultColor, opacityVal, vi
   const props = feature?.properties || {};
   const rawVal = extractRawAttrValue(props) ?? 1;
 
-  // 1. Parameter Tutupan Lahan ([1, 4, 5, 6, 9])
   if (paramId === 'lulc') {
     const info = resolveLulcInfo(props);
     if (viewMode === 'skor') {
@@ -478,7 +462,6 @@ function getParameterFeatureStyle(paramId, feature, defaultColor, opacityVal, vi
     return { color: info.color, fillColor: info.color, weight: 0.25, fillOpacity: opacityVal };
   }
 
-  // 2. Parameter Lahan Gambut ([1, 5])
   if (paramId === 'peat') {
     const isGambut = rawVal >= 4 || String(props.layer_revi || '').toLowerCase() === 'gambut';
     if (viewMode === 'skor') {
@@ -493,13 +476,11 @@ function getParameterFeatureStyle(paramId, feature, defaultColor, opacityVal, vi
     };
   }
 
-  // 3. Parameter Aksesibilitas Jarak Jalan (Poligon Buffer Skor 1-5)
   if (paramId === 'access') {
     const c = getScoreColor(rawVal);
     return { color: c, fillColor: c, weight: 0.2, fillOpacity: opacityVal };
   }
 
-  // 4. Parameter Suhu Udara (Skor 1-5 vs Nilai Asli °C)
   if (paramId === 'temp') {
     if (viewMode === 'skor') {
       const c = getScoreColor(rawVal);
@@ -510,7 +491,6 @@ function getParameterFeatureStyle(paramId, feature, defaultColor, opacityVal, vi
     return { color: c, fillColor: c, weight: 0.25, fillOpacity: opacityVal };
   }
 
-  // 5. Parameter Curah Hujan & Lereng (Skor 1-5 vs Nilai Asli)
   const c = getScoreColor(rawVal);
   return { color: c, fillColor: c, weight: 0.25, fillOpacity: opacityVal };
 }
@@ -629,6 +609,7 @@ export default function App() {
   const [paramGeojsons, setParamGeojsons] = useState({});
   const [csvSuccessRate, setCsvSuccessRate] = useState(null);
   const [csvPredictionRate, setCsvPredictionRate] = useState(null);
+  const [kabImpactJson, setKabImpactJson] = useState(null);
 
   // UI & Theme State
   const [themeMode, setThemeMode] = useState('day');
@@ -742,16 +723,20 @@ export default function App() {
       fetch('./hotspot.geojson').then(r => r.ok ? r.json() : null),
       fetch('./hotspot_2026.geojson').then(r => r.ok ? r.json() : null),
       fetch('./data_tutupan_lahan.geojson').then(r => r.ok ? r.json() : null),
+      fetch('./data_gambut.geojson').then(r => r.ok ? r.json() : null),
       fetch('./AUC_success_rate_2022_2025.csv').then(r => r.ok ? r.text() : null),
-      fetch('./AUC_prediction_rate_2026.csv').then(r => r.ok ? r.text() : null)
-    ]).then(([resB, resH, resHs, resHs26, resLulc, resCsvSr, resCsvPr]) => {
+      fetch('./AUC_prediction_rate_2026.csv').then(r => r.ok ? r.text() : null),
+      fetch('./dampak_kabupaten.json').then(r => r.ok ? r.json() : null)
+    ]).then(([resB, resH, resHs, resHs26, resLulc, resPeat, resCsvSr, resCsvPr, resKabImp]) => {
       if (resB.value) setBoundaryData(resB.value);
       if (resH.value) setHazardData(resH.value);
       if (resHs.value) setHotspotData(resHs.value);
       if (resHs26.value) setHotspot2026Data(resHs26.value);
       if (resLulc.value) setParamGeojsons(prev => ({ ...prev, lulc: resLulc.value }));
+      if (resPeat.value) setParamGeojsons(prev => ({ ...prev, peat: resPeat.value }));
       if (resCsvSr.value) setCsvSuccessRate(parseAucCsvText(resCsvSr.value));
       if (resCsvPr.value) setCsvPredictionRate(parseAucCsvText(resCsvPr.value));
+      if (resKabImp.value) setKabImpactJson(resKabImp.value);
     });
 
     return () => {
@@ -760,7 +745,6 @@ export default function App() {
     };
   }, []);
 
-  // Bangun zona buffer jarak jalan secara otomatis jika data_jarak_jalan.geojson berupa garis OSM
   const processedRoadGeojson = useMemo(() => {
     const rawAccess = paramGeojsons.access;
     if (!rawAccess?.features?.length) return null;
@@ -771,7 +755,6 @@ export default function App() {
     return rawAccess;
   }, [paramGeojsons.access, boundaryData]);
 
-  // Pisahkan Hotspot Model (2022–2025) & Hotspot Validasi (2026), lalu ekstrak tanggal unik AQC_Date
   const { hotspotsModel2022, hotspotsVal2026, uniqueAqcDates } = useMemo(() => {
     const modelList = [];
     const valList = [];
@@ -1030,7 +1013,6 @@ export default function App() {
     const map = mapInstanceRef.current;
     if (!map) return;
 
-    // 1. Layer Kelas Bahaya Gabungan
     hazardLayerGroupRef.current.clearLayers();
     if (showHazard && hazardData?.features) {
       const filteredHazard = {
@@ -1057,7 +1039,6 @@ export default function App() {
       }).addTo(hazardLayerGroupRef.current);
     }
 
-    // 2. Layer 6 Parameter
     paramLayerGroupRef.current.clearLayers();
     PARAMETERS_META.forEach(p => {
       const sourceGeo = p.id === 'access' ? processedRoadGeojson : paramGeojsons[p.id];
@@ -1093,7 +1074,6 @@ export default function App() {
       }
     });
 
-    // 3. Layer Shape Poligon Area Kabupaten Terpilih & Batas Administrasinya
     boundaryLayerGroupRef.current.clearLayers();
     const isSubsetRegency = selectedRegencies.length > 0 && selectedRegencies.length < REGENCIES.length;
     if ((showBoundary || isSubsetRegency) && selectedBoundaryPolys.length > 0) {
@@ -1117,7 +1097,6 @@ export default function App() {
       map.fitBounds(bLayer.getBounds(), { padding: [25, 25] });
     }
 
-    // 4A. Layer Hotspot Model (2022–2025)
     hotspotModelLayerGroupRef.current.clearLayers();
     if (showHotspotModel && filteredHotspotsModel.length > 0) {
       L.geoJSON({ type: 'FeatureCollection', features: filteredHotspotsModel }, {
@@ -1137,7 +1116,6 @@ export default function App() {
       }).addTo(hotspotModelLayerGroupRef.current);
     }
 
-    // 4B. Layer Hotspot Validasi (2026)
     hotspotValLayerGroupRef.current.clearLayers();
     if (showHotspotVal && filteredHotspotsVal.length > 0) {
       L.geoJSON({ type: 'FeatureCollection', features: filteredHotspotsVal }, {
@@ -1165,7 +1143,7 @@ export default function App() {
     activeParams, paramViewModes, paramGeojsons, processedRoadGeojson, paramOpacities, themeMode
   ]);
 
-  // KALKULASI LUAS PER KELAS & LUAS TUTUPAN LAHAN DI ZONA RAWAN BAHAYA (KELAS 4 & 5)
+  // KALKULASI LUAS PER KELAS & PAPARAN 3 TUTUPAN LAHAN (HUTAN, GAMBUT, PERMUKIMAN) PER KABUPATEN
   const dashboardStats = useMemo(() => {
     const areaByClass = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
     const hsByClass = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
@@ -1208,90 +1186,118 @@ export default function App() {
     const highHsPct = totHs > 0 ? ((highHs / totHs) * 100).toFixed(1) : '95.3';
     const highAreaPct = totArea > 0 ? ((highArea / totArea) * 100).toFixed(1) : '6.6';
 
-    // Inisialisasi kelompok tutupan lahan sesuai data aktual [1, 4, 5, 6, 9]
-    const highHazardLulcMap = {};
-    LULC_CLASSES_ACTUAL.forEach(c => {
-      highHazardLulcMap[c.name] = { code: c.code, name: c.name, color: c.color, weightHa: 0, areaHa: 0 };
-    });
+    // Hitung tabel paparan 3 tutupan lahan (Hutan, Gambut, Permukiman, Total) per kabupaten
+    let regencyExposureRows = [];
+    let regencyExposureTotal = {
+      kabupaten: 'Total',
+      bahayaTinggiHa: 0,
+      hutanHa: 0,
+      gambutHa: 0,
+      permukimanHa: 0,
+      total3Ha: 0
+    };
 
-    const lulcGeo = paramGeojsons.lulc;
-    const isLulcReady = Boolean(hazardData?.features?.length && lulcGeo?.features?.length);
-    if (isLulcReady) {
-      const highHazardParts = [];
+    if (kabImpactJson?.rows?.length) {
+      regencyExposureRows = kabImpactJson.rows;
+      regencyExposureTotal = kabImpactJson.total || regencyExposureTotal;
+    } else if (boundaryData?.features?.length && hazardData?.features?.length && paramGeojsons.lulc?.features?.length) {
+      const kabPolys = REGENCIES.map(name => {
+        const feats = boundaryData.features.filter(f => {
+          const p = f.properties || {};
+          const raw = p.kabupaten_resmi ?? p.WADMKK ?? p.wadmkk ?? p.KABUPATEN ?? p.NAMOBJ ?? '';
+          return normalizeKabName(raw) === normalizeKabName(name);
+        });
+        return { name, feats };
+      });
+
+      const highHaz = [];
       hazardData.features.forEach(f => {
-        const k = Math.round(Number(f.properties?.kelas || 0));
-        if ((k === 4 || k === 5) && f.geometry) {
+        const kl = Math.round(Number(f.properties?.kelas || 0));
+        if ((kl === 4 || kl === 5) && f.geometry) {
           try {
-            const flat = turf.flatten(f);
-            flat.features.forEach(part => {
-              if (part.geometry?.type === 'Polygon') {
-                highHazardParts.push({ poly: part, bbox: turf.bbox(part) });
+            turf.flatten(f).features.forEach(p => {
+              if (p.geometry?.type === 'Polygon') {
+                highHaz.push({ poly: p, bbox: turf.bbox(p), areaHa: turf.area(p) / 10000 });
               }
             });
-          } catch {
-            // Skip invalid geometry
+          } catch { /* skip */ }
+        }
+      });
+
+      const peatPolys = [];
+      (paramGeojsons.peat?.features || []).forEach(f => {
+        const p = f.properties || {};
+        const isG = Number(p.skor ?? p.kelas ?? 0) >= 4 || String(p.layer_revi || '').toLowerCase() === 'gambut';
+        if (isG && f.geometry) {
+          try {
+            turf.flatten(f).features.forEach(part => {
+              if (part.geometry?.type === 'Polygon') peatPolys.push({ poly: part, bbox: turf.bbox(part) });
+            });
+          } catch { /* skip */ }
+        }
+      });
+
+      const lulcPolys = [];
+      paramGeojsons.lulc.features.forEach(f => {
+        const kd = extractRawAttrValue(f.properties);
+        if ([1, 4, 5].includes(kd) && f.geometry) {
+          try {
+            turf.flatten(f).features.forEach(part => {
+              if (part.geometry?.type === 'Polygon') lulcPolys.push({ kd, poly: part, bbox: turf.bbox(part) });
+            });
+          } catch { /* skip */ }
+        }
+      });
+
+      const accMap = {};
+      REGENCIES.forEach(k => {
+        accMap[k] = { kabupaten: k, bahayaTinggiHa: 0, hutanHa: 0, gambutHa: 0, permukimanHa: 0, total3Ha: 0 };
+      });
+
+      highHaz.forEach(h => {
+        const stepKm = Math.max(0.5, Math.min(2.0, Math.sqrt(h.areaHa / 80) * 0.3));
+        const grid = turf.pointGrid(h.bbox, stepKm, { units: 'kilometers', mask: h.poly });
+        const pts = grid.features.length > 0 ? grid.features : [turf.pointOnFeature(h.poly)];
+        const wHa = h.areaHa / pts.length;
+
+        pts.forEach(pt => {
+          const foundKab = kabPolys.find(kp => kp.feats.some(f => turf.booleanPointInPolygon(pt, f)));
+          if (!foundKab) return;
+          const row = accMap[foundKab.name];
+          row.bahayaTinggiHa += wHa;
+
+          const c = pt.geometry.coordinates;
+          const ptBbox = [c[0], c[1], c[0], c[1]];
+          if (peatPolys.some(pp => bboxesOverlap(ptBbox, pp.bbox) && turf.booleanPointInPolygon(pt, pp.poly))) {
+            row.gambutHa += wHa;
           }
-        }
+          const hitL = lulcPolys.find(lp => bboxesOverlap(ptBbox, lp.bbox) && turf.booleanPointInPolygon(pt, lp.poly));
+          if (hitL) {
+            if (hitL.kd === 4 || hitL.kd === 5) row.hutanHa += wHa;
+            if (hitL.kd === 1) row.permukimanHa += wHa;
+          }
+        });
       });
 
-      lulcGeo.features.forEach(lf => {
-        if (!lf.geometry) return;
-        const info = resolveLulcInfo(lf.properties);
-        if (!highHazardLulcMap[info.name]) {
-          highHazardLulcMap[info.name] = { code: info.code, name: info.name, color: info.color, weightHa: 0, areaHa: 0 };
-        }
-
-        try {
-          const flatLulc = turf.flatten(lf);
-          flatLulc.features.forEach(lPart => {
-            if (lPart.geometry?.type !== 'Polygon') return;
-            const lBbox = turf.bbox(lPart);
-            const overlappingHazards = highHazardParts.filter(h => bboxesOverlap(lBbox, h.bbox));
-            if (overlappingHazards.length === 0) return;
-
-            const partAreaHa = Number(lf.properties?.luas_ha) > 0
-              ? Number(lf.properties.luas_ha) / flatLulc.features.length
-              : (turf.area(lPart) / 10000);
-
-            const widthDeg = Math.max(lBbox[2] - lBbox[0], 0.001);
-            const heightDeg = Math.max(lBbox[3] - lBbox[1], 0.001);
-            const cellStepKm = Math.max(0.375, Math.min(2.5, Math.sqrt((widthDeg * heightDeg) / 120) * 111));
-            const gridPts = turf.pointGrid(lBbox, cellStepKm, { units: 'kilometers', mask: lPart });
-
-            if (gridPts.features.length > 0) {
-              let insideHazardCount = 0;
-              for (const pt of gridPts.features) {
-                if (overlappingHazards.some(h => turf.booleanPointInPolygon(pt, h.poly))) {
-                  insideHazardCount++;
-                }
-              }
-              if (insideHazardCount > 0) {
-                const ratio = insideHazardCount / gridPts.features.length;
-                highHazardLulcMap[info.name].weightHa += partAreaHa * ratio;
-              }
-            } else {
-              const centerPt = turf.pointOnFeature(lPart);
-              if (overlappingHazards.some(h => turf.booleanPointInPolygon(centerPt, h.poly))) {
-                highHazardLulcMap[info.name].weightHa += partAreaHa;
-              }
-            }
-          });
-        } catch {
-          // Abaikan geometri tidak valid
-        }
+      regencyExposureRows = REGENCIES.map(k => {
+        const r = accMap[k];
+        const bahayaTinggiHa = Math.round(r.bahayaTinggiHa);
+        const hutanHa = Math.round(r.hutanHa);
+        const gambutHa = Math.round(r.gambutHa);
+        const permukimanHa = Math.round(r.permukimanHa);
+        const total3Ha = hutanHa + gambutHa + permukimanHa;
+        return { kabupaten: k, bahayaTinggiHa, hutanHa, gambutHa, permukimanHa, total3Ha };
       });
 
-      const rawSumHa = Object.values(highHazardLulcMap).reduce((s, x) => s + x.weightHa, 0);
-      const scaleFactor = rawSumHa > 0 ? (highArea / rawSumHa) : 0;
-      Object.values(highHazardLulcMap).forEach(item => {
-        item.areaHa = item.weightHa * scaleFactor;
-      });
+      regencyExposureTotal = regencyExposureRows.reduce((acc, r) => ({
+        kabupaten: 'Total',
+        bahayaTinggiHa: acc.bahayaTinggiHa + r.bahayaTinggiHa,
+        hutanHa: acc.hutanHa + r.hutanHa,
+        gambutHa: acc.gambutHa + r.gambutHa,
+        permukimanHa: acc.permukimanHa + r.permukimanHa,
+        total3Ha: acc.total3Ha + r.total3Ha
+      }), regencyExposureTotal);
     }
-
-    const highHazardLulcList = isLulcReady
-      ? Object.values(highHazardLulcMap).sort((a, b) => b.areaHa - a.areaHa)
-      : [];
-    const totalLulcHighHa = highHazardLulcList.reduce((acc, item) => acc + item.areaHa, 0);
 
     return {
       areaByClass,
@@ -1302,14 +1308,14 @@ export default function App() {
       highHs,
       highHsPct,
       highAreaPct,
-      highHazardLulcList,
-      totalLulcHighHa,
+      regencyExposureRows,
+      regencyExposureTotal,
       aucSuccess: csvSuccessRate ? csvSuccessRate.aucValue : 0.6569,
       aucPrediction: csvPredictionRate ? csvPredictionRate.aucValue : 0.5189,
       successCurve: csvSuccessRate?.points || [],
       predictionCurve: csvPredictionRate?.points || []
     };
-  }, [hazardData, paramGeojsons.lulc, filteredHotspotsModel, filteredHotspotsVal, showHotspotModel, showHotspotVal, csvSuccessRate, csvPredictionRate]);
+  }, [hazardData, boundaryData, paramGeojsons.lulc, paramGeojsons.peat, kabImpactJson, filteredHotspotsModel, filteredHotspotsVal, showHotspotModel, showHotspotVal, csvSuccessRate, csvPredictionRate]);
 
   // Simulasi Perhitungan Weighted Overlay On-the-Fly
   const simulatedResult = useMemo(() => {
@@ -1336,22 +1342,20 @@ export default function App() {
   };
 
   const handleDownloadCsv = () => {
-    const rows = ['kelas,label,luas_ha,hotspot_count,pct_luas,pct_hotspot'];
-    for (let k = 1; k <= 5; k++) {
-      const luas = Math.round(dashboardStats.areaByClass[k]);
-      const pctL = dashboardStats.totArea > 0 ? ((luas / dashboardStats.totArea) * 100).toFixed(2) : '0.00';
-      const hs = dashboardStats.hsByClass[k];
-      const pctH = dashboardStats.totHs > 0 ? ((hs / dashboardStats.totHs) * 100).toFixed(2) : '0.00';
-      rows.push(`${k},"${HAZARD_CLASSES[k].label}",${luas},${hs},${pctL},${pctH}`);
-    }
+    const rows = ['kabupaten,bahaya_tinggi_ha,hutan_ha,gambut_ha,permukiman_ha,total_3_tutupan_ha'];
+    dashboardStats.regencyExposureRows.forEach(r => {
+      rows.push(`"${r.kabupaten}",${r.bahayaTinggiHa},${r.hutanHa},${r.gambutHa},${r.permukimanHa},${r.total3Ha}`);
+    });
+    const t = dashboardStats.regencyExposureTotal;
+    rows.push(`"Total",${t.bahayaTinggiHa},${t.hutanHa},${t.gambutHa},${t.permukimanHa},${t.total3Ha}`);
+
     const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = 'validasi_per_kelas_papua_barat.csv';
+    link.download = 'paparan_tutupan_lahan_per_kabupaten_papua_barat.csv';
     link.click();
   };
 
-  // Navigasi Timeline berbasis daftar tanggal unik AQC_Date
   const stepDateIdx = (dir) => {
     setIsAllTime(false);
     setSelectedDateIdx(prev => (prev + dir + uniqueAqcDates.length) % uniqueAqcDates.length);
@@ -1723,6 +1727,46 @@ export default function App() {
                     </div>
                   </div>
 
+                  {/* TABEL PAPARAN KELAS BAHAYA (4 & 5) UNTUK HUTAN, GAMBUT, PERMUKIMAN & TOTAL PER KABUPATEN */}
+                  <div className="validation-list">
+                    <div className="val-header">Paparan Kelas Bahaya (4 & 5) per Kabupaten (ha):</div>
+                    {dashboardStats.regencyExposureRows.length > 0 ? (
+                      <div style={{ overflowX: 'auto' }}>
+                        <table className="doc-table" style={{ fontSize: '10.5px', margin: 0 }}>
+                          <thead>
+                            <tr>
+                              <th>Kabupaten</th>
+                              <th style={{ textAlign: 'right' }}>Hutan (ha)</th>
+                              <th style={{ textAlign: 'right' }}>Gambut (ha)</th>
+                              <th style={{ textAlign: 'right' }}>Permukiman (ha)</th>
+                              <th style={{ textAlign: 'right' }}>Total 3 TL (ha)</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {dashboardStats.regencyExposureRows.map((row, idx) => (
+                              <tr key={idx}>
+                                <td><b>{row.kabupaten}</b></td>
+                                <td style={{ textAlign: 'right' }}>{row.hutanHa.toLocaleString()}</td>
+                                <td style={{ textAlign: 'right' }}>{row.gambutHa.toLocaleString()}</td>
+                                <td style={{ textAlign: 'right' }}>{row.permukimanHa.toLocaleString()}</td>
+                                <td style={{ textAlign: 'right' }}><b>{row.total3Ha.toLocaleString()}</b></td>
+                              </tr>
+                            ))}
+                            <tr className="total-row">
+                              <td><b>Total</b></td>
+                              <td style={{ textAlign: 'right' }}><b>{dashboardStats.regencyExposureTotal.hutanHa.toLocaleString()}</b></td>
+                              <td style={{ textAlign: 'right' }}><b>{dashboardStats.regencyExposureTotal.gambutHa.toLocaleString()}</b></td>
+                              <td style={{ textAlign: 'right' }}><b>{dashboardStats.regencyExposureTotal.permukimanHa.toLocaleString()}</b></td>
+                              <td style={{ textAlign: 'right' }}><b>{dashboardStats.regencyExposureTotal.total3Ha.toLocaleString()}</b></td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <p className="inspect-hint">Menghitung irisan spasial Hutan, Gambut, dan Permukiman pada Kelas 4 & 5 per Kabupaten...</p>
+                    )}
+                  </div>
+
                   {/* TABEL LUAS PER KELAS (KELAS 1 - 5) */}
                   <div className="validation-list">
                     <div className="val-header">Luas Wilayah per Kelas Bahaya (1 - 5):</div>
@@ -1741,33 +1785,6 @@ export default function App() {
                       <span className="val-name"><b>Total Luas Terpetakan</b></span>
                       <span className="val-metric"><b>{Math.round(dashboardStats.totArea).toLocaleString()} ha (100%)</b></span>
                     </div>
-                  </div>
-
-                  {/* LUAS TUTUPAN LAHAN PADA ZONA RAWAN BAHAYA (KELAS 4 DAN KELAS 5) */}
-                  <div className="validation-list">
-                    <div className="val-header">Luas Tutupan Lahan Zona Rawan Bahaya (Kelas 4 & 5):</div>
-                    {dashboardStats.highHazardLulcList.length > 0 ? (
-                      <>
-                        {dashboardStats.highHazardLulcList.map((item, idx) => {
-                          const pct = dashboardStats.totalLulcHighHa > 0
-                            ? ((item.areaHa / dashboardStats.totalLulcHighHa) * 100).toFixed(1)
-                            : '0.0';
-                          return (
-                            <div key={idx} className="val-row">
-                              <span className="val-dot" style={{ background: item.color }} />
-                              <span className="val-name">{item.name}</span>
-                              <span className="val-metric">{Math.round(item.areaHa).toLocaleString()} ha ({pct}%)</span>
-                            </div>
-                          );
-                        })}
-                        <div className="val-row total-row">
-                          <span className="val-name"><b>Total Zona Rawan (Kelas 4 & 5)</b></span>
-                          <span className="val-metric"><b>{Math.round(dashboardStats.totalLulcHighHa).toLocaleString()} ha</b></span>
-                        </div>
-                      </>
-                    ) : (
-                      <p className="inspect-hint">Memuat/menghitung irisan spasial `data_tutupan_lahan.geojson` dengan Kelas 4 & 5...</p>
-                    )}
                   </div>
 
                   <div className="impact-box">
@@ -1867,7 +1884,7 @@ export default function App() {
               )}
 
               <button className="csv-btn" onClick={handleDownloadCsv}>
-                <Download size={12} /> Unduh Tabel Validasi per Kelas (CSV)
+                <Download size={12} /> Unduh Tabel Paparan Kabupaten (CSV)
               </button>
             </>
           )}
