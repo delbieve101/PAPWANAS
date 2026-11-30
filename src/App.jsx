@@ -1826,6 +1826,25 @@ export default function App() {
                           <span className="val-name"><b>Total Zona Rawan (Kelas 4 & 5)</b></span>
                           <span className="val-metric"><b>{dashboardStats.totalLulcHighHa.toLocaleString()} ha</b></span>
                         </div>
+                        <div
+                          className="val-row"
+                          style={{
+                            marginTop: 4,
+                            paddingTop: 4,
+                            borderTop: '1px dashed var(--border-color)'
+                          }}
+                        >
+                          <span className="val-dot" style={{ background: '#6d4c41' }} />
+                          <span className="val-name"><b>Lahan Gambut (Layer Gambut, Kelas 4 & 5)</b></span>
+                          <span className="val-metric">
+                            <b>
+                              {dashboardStats.regencyExposureTotal.gambutHa.toLocaleString()} ha (
+                              {dashboardStats.totalLulcHighHa > 0
+                                ? ((dashboardStats.regencyExposureTotal.gambutHa / dashboardStats.totalLulcHighHa) * 100).toFixed(1)
+                                : '0.0'}%)
+                            </b>
+                          </span>
+                        </div>
                       </>
                     ) : (
                       <p className="inspect-hint">Memuat/menghitung irisan spasial `data_tutupan_lahan.geojson` dengan Kelas 4 & 5...</p>
