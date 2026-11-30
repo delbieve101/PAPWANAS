@@ -168,23 +168,39 @@ const BASELINE_CLASS_STATS = {
   5: { luasHa: 21866, sel: 1555, hs: 8399, pctLuas: 0.37, pctHs: 63.71 }
 };
 
-const LULC_CLASS_LABELS = {
-  3: { name: 'Hutan', color: '#1b5e20' },
-  1: { name: 'Hutan', color: '#1b5e20' },
-  5: { name: 'Mangrove', color: '#00bfa5' },
-  2: { name: 'Mangrove', color: '#00bfa5' },
-  24: { name: 'Pemukiman', color: '#e53935' },
-  33: { name: 'Sungai / Badan Air', color: '#29b6f6' },
-  4: { name: 'Sungai', color: '#29b6f6' },
-  35: { name: 'Sawit', color: '#f57c00' },
-  7: { name: 'Sawit', color: '#f57c00' },
-  40: { name: 'Sawah', color: '#c0ca33' },
-  8: { name: 'Sawah', color: '#c0ca33' },
-  76: { name: 'Gambut', color: '#6d4c41' },
-  9: { name: 'Gambut', color: '#6d4c41' },
-  13: { name: 'Vegetasi Non-Hutan', color: '#ff9800' },
-  25: { name: 'Lahan Terbuka', color: '#ff9800' }
-};
+// 9 KELAS TUTUPAN LAHAN LENGKAP (SESUAI LEGENDA NILAI ASLI)
+const LULC_9_CLASSES = [
+  { code: 1, name: '1 - Hutan', color: '#1b5e20' },
+  { code: 2, name: '2 - Mangrove', color: '#00bfa5' },
+  { code: 3, name: '3 - Pemukiman', color: '#e53935' },
+  { code: 4, name: '4 - Sungai', color: '#29b6f6' },
+  { code: 5, name: '5 - Danau', color: '#0277bd' },
+  { code: 6, name: '6 - Laut', color: '#0d47a1' },
+  { code: 7, name: '7 - Sawit', color: '#f57c00' },
+  { code: 8, name: '8 - Sawah', color: '#c0ca33' },
+  { code: 9, name: '9 - Gambut', color: '#6d4c41' }
+];
+
+function resolveLulcClass(rawCode) {
+  const code = Number(rawCode);
+  // Pemetaan langsung kode 1 - 9
+  const direct = LULC_9_CLASSES.find(c => c.code === code);
+  if (direct) return direct;
+
+  // Fallback jika atribut masih memakai kode mentah MapBiomas
+  const mapBiomasToStandard = {
+    24: 3, // Pemukiman
+    33: 4, // Sungai
+    35: 7, // Sawit
+    40: 8, // Sawah
+    76: 9  // Gambut
+  };
+  const mappedCode = mapBiomasToStandard[code];
+  if (mappedCode) {
+    return LULC_9_CLASSES.find(c => c.code === mappedCode);
+  }
+  return { code, name: `Kelas TL (${code})`, color: '#64748b' };
+}
 
 const MONTHS_SHORT = [
   'JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN',
@@ -244,17 +260,7 @@ const PARAMETERS_META = [
       { score: 2, color: '#91cf60', label: 'Skor 2 - Formasi Hutan Alam' },
       { score: 1, color: '#1a9850', label: 'Skor 1 - Permukiman, Sungai, Danau & Laut' }
     ],
-    valueItems: [
-      { color: '#1b5e20', label: '1 - Hutan' },
-      { color: '#00bfa5', label: '2 - Mangrove' },
-      { color: '#e53935', label: '3 - Pemukiman' },
-      { color: '#29b6f6', label: '4 - Sungai' },
-      { color: '#0277bd', label: '5 - Danau' },
-      { color: '#0d47a1', label: '6 - Laut' },
-      { color: '#f57c00', label: '7 - Sawit' },
-      { color: '#c0ca33', label: '8 - Sawah' },
-      { color: '#6d4c41', label: '9 - Gambut' }
-    ]
+    valueItems: LULC_9_CLASSES.map(c => ({ color: c.color, label: c.name }))
   },
   {
     id: 'peat',
@@ -358,8 +364,8 @@ function getParameterFeatureStyle(paramId, feature, defaultColor, opacityVal, vi
   }
 
   if (paramId === 'lulc') {
-    const code = Number(rawNilai ?? rawSkor);
-    const c = LULC_CLASS_LABELS[code]?.color || getScoreColor(rawSkor);
+    const resolved = resolveLulcClass(rawNilai ?? rawSkor);
+    const c = resolved?.color || getScoreColor(rawSkor);
     return { color: c, fillColor: c, weight: 0.3, fillOpacity: opacityVal };
   }
 
@@ -528,7 +534,7 @@ export default function App() {
   const [activeBasemap, setActiveBasemap] = useState('imagery');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isRightPanelOpen, setIsRightPanelOpen] = useState(true);
-  const [isHazardLegendOpen, setIsHazardLegendOpen] = useState(false); // Panel bukaan legenda kelas bahaya
+  const [isHazardLegendOpen, setIsHazardLegendOpen] = useState(false);
 
   // Tab Panel Kanan: 'impact' | 'validation'
   const [rightTab, setRightTab] = useState('impact');
@@ -549,7 +555,7 @@ export default function App() {
   const [isAllTime, setIsAllTime] = useState(true);
   const [selectedDateIdx, setSelectedDateIdx] = useState(0);
 
-  // Layer Visibility & Opacity (Hotspot Model 2022–2025 & Hotspot Validasi 2026 DIPISAH)
+  // Layer Visibility & Opacity (Hotspot Model 2022–2025 & Hotspot Validasi 2026 TERPISAH)
   const [showHazard, setShowHazard] = useState(true);
   const [hazardOpacity, setHazardOpacity] = useState(0.9);
   const [showHotspotModel, setShowHotspotModel] = useState(true);
@@ -568,7 +574,7 @@ export default function App() {
   });
   const [popupParamLegend, setPopupParamLegend] = useState(null);
 
-  // Mode Gambar Titik / Poligon (DEFAULT: 'NONE' agar kursor di basemap tidak langsung menggambar/memunculkan info)
+  // Mode Gambar Titik / Poligon (DEFAULT: 'NONE')
   const [drawMode, setDrawMode] = useState('NONE');
   const [spatialAnalysis, setSpatialAnalysis] = useState(null);
 
@@ -595,7 +601,7 @@ export default function App() {
     map.createPane('paramPane').style.zIndex = 420;
     map.createPane('boundaryPane').style.zIndex = 480;
     map.createPane('hotspotPane').style.zIndex = 650;
-    map.createPane('drawPane').style.zIndex = 750; // Layer titik & poligon inspeksi PALING ATAS
+    map.createPane('drawPane').style.zIndex = 750;
 
     hazardLayerGroupRef.current = L.layerGroup().addTo(map);
     paramLayerGroupRef.current = L.layerGroup().addTo(map);
@@ -709,7 +715,6 @@ export default function App() {
     dateKey: '2026-10-26', year: 2026, month: 10, day: 26, count: 0
   };
 
-  // Filter masing-masing layer hotspot berdasarkan AQC_Date
   const filteredHotspotsModel = useMemo(() => {
     if (isAllTime) return hotspotsModel2022;
     return hotspotsModel2022.filter(f => f._parsedDate?.dateKey === activeDateObj.dateKey);
@@ -745,7 +750,6 @@ export default function App() {
     });
   }, [boundaryData, selectedRegencies]);
 
-  // Analisis Spasial Titik / Poligon (Hanya berjalan ketika mode inspeksi diaktifkan)
   const analyzeDrawnGeometry = (geomFeature, type) => {
     const areaHa = type === 'POLYGON' ? (turf.area(geomFeature) / 10000) : 0;
     const classBreakdown = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
@@ -807,7 +811,6 @@ export default function App() {
     setIsRightPanelOpen(true);
   };
 
-  // Ubah gaya kursor hanya saat mode inspeksi aktif
   useEffect(() => {
     const container = mapContainerRef.current;
     if (!container) return;
@@ -962,6 +965,9 @@ export default function App() {
             if (p.id === 'peat') {
               const isGambut = Number(rawSkor) >= 4 || (Number(rawSkor) === 1 && String(props.kelas || '').toLowerCase() === 'gambut');
               layer.bindTooltip(`Lahan Gambut: ${isGambut ? 'Gambut' : 'Non-Gambut'} | Skor: ${rawSkor}`, { sticky: true });
+            } else if (p.id === 'lulc') {
+              const cls = resolveLulcClass(rawNilai);
+              layer.bindTooltip(`Tutupan Lahan: ${cls.name} | Skor: ${rawSkor}`, { sticky: true });
             } else {
               layer.bindTooltip(`${p.name} | Nilai: ${rawNilai} | Skor: ${rawSkor}`, { sticky: true });
             }
@@ -1014,7 +1020,7 @@ export default function App() {
       }).addTo(hotspotModelLayerGroupRef.current);
     }
 
-    // 4B. Layer Hotspot Validasi (2026) - TERPISAH
+    // 4B. Layer Hotspot Validasi (2026)
     hotspotValLayerGroupRef.current.clearLayers();
     if (showHotspotVal && filteredHotspotsVal.length > 0) {
       L.geoJSON({ type: 'FeatureCollection', features: filteredHotspotsVal }, {
@@ -1042,7 +1048,7 @@ export default function App() {
     activeParams, paramViewModes, paramGeojsons, paramOpacities, themeMode
   ]);
 
-  // KALKULASI LUAS PER KELAS & LUAS PENUTUPAN LAHAN DI ZONA RAWAN BAHAYA (KELAS 4 & 5)
+  // KALKULASI LUAS PER KELAS & LUAS SELURUH 9 TUTUPAN LAHAN DI ZONA RAWAN BAHAYA (KELAS 4 & 5)
   const dashboardStats = useMemo(() => {
     const areaByClass = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
     const hsByClass = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
@@ -1085,22 +1091,25 @@ export default function App() {
     const highHsPct = totHs > 0 ? ((highHs / totHs) * 100).toFixed(1) : '95.3';
     const highAreaPct = totArea > 0 ? ((highArea / totArea) * 100).toFixed(1) : '6.6';
 
-    // Hitung Luas Penutupan Lahan pada Zona Rawan Bahaya (Kelas 4 & Kelas 5)
+    // Inisialisasi seluruh 9 kelas tutupan lahan agar semua 9 kelas selalu tampil lengkap
     const highHazardLulcMap = {};
+    LULC_9_CLASSES.forEach(c => {
+      highHazardLulcMap[c.name] = { code: c.code, name: c.name, color: c.color, areaHa: 0 };
+    });
+
     const lulcGeo = paramGeojsons.lulc;
-    if (hazardData?.features?.length && lulcGeo?.features?.length) {
+    const isLulcReady = Boolean(hazardData?.features?.length && lulcGeo?.features?.length);
+    if (isLulcReady) {
       const highHazardPolys = hazardData.features.filter(f => {
         const k = Math.round(Number(f.properties?.kelas || 0));
         return (k === 4 || k === 5) && f.geometry;
       });
 
-      // Buat indeks titik pusat/centroid atau interseksi sel grid 375m
-      // Karena kelas_bahaya & data_tutupan_lahan berasal dari grid 375m yang sama, cek kecocokan spasial
       lulcGeo.features.forEach(lf => {
         if (!lf.geometry) return;
         const props = lf.properties || {};
-        const code = Number(props.nilai ?? props.NILAI ?? props.Nilai ?? props.gridcode ?? props.kelas ?? 0);
-        const labelObj = LULC_CLASS_LABELS[code] || { name: `Kelas TL (${code})`, color: '#64748b' };
+        const rawCode = Number(props.nilai ?? props.NILAI ?? props.Nilai ?? props.gridcode ?? props.kelas ?? 0);
+        const labelObj = resolveLulcClass(rawCode);
         const cellAreaHa = Number(props.luas_ha) > 0 ? Number(props.luas_ha) : (turf.area(lf) / 10000);
 
         try {
@@ -1108,7 +1117,7 @@ export default function App() {
           const inHighZone = highHazardPolys.some(hf => turf.booleanPointInPolygon(centerPt, hf));
           if (inHighZone) {
             if (!highHazardLulcMap[labelObj.name]) {
-              highHazardLulcMap[labelObj.name] = { name: labelObj.name, color: labelObj.color, areaHa: 0 };
+              highHazardLulcMap[labelObj.name] = { code: labelObj.code, name: labelObj.name, color: labelObj.color, areaHa: 0 };
             }
             highHazardLulcMap[labelObj.name].areaHa += cellAreaHa;
           }
@@ -1118,7 +1127,9 @@ export default function App() {
       });
     }
 
-    const highHazardLulcList = Object.values(highHazardLulcMap).sort((a, b) => b.areaHa - a.areaHa);
+    const highHazardLulcList = isLulcReady
+      ? Object.values(highHazardLulcMap).sort((a, b) => b.areaHa - a.areaHa)
+      : [];
     const totalLulcHighHa = highHazardLulcList.reduce((acc, item) => acc + item.areaHa, 0);
 
     return {
@@ -1401,7 +1412,7 @@ export default function App() {
         </div>
       )}
 
-      {/* PANEL BUKAAN LEGENDA KELAS BAHAYA (TIDAK STATIS / TIDAK TERTUTUP PANEL KANAN ATAS) */}
+      {/* PANEL BUKAAN LEGENDA KELAS BAHAYA */}
       <div className="hazard-legend-drawer">
         <button
           className="hazard-legend-toggle"
@@ -1533,7 +1544,7 @@ export default function App() {
                 </button>
               </div>
 
-              {/* TAB 1: PANEL ANALISIS DAMPAK KARHUTLA + LUAS PER KELAS + LUAS TUTUPAN LAHAN KELAS 4 & 5 */}
+              {/* TAB 1: PANEL ANALISIS DAMPAK KARHUTLA */}
               {rightTab === 'impact' && (
                 <div className="tab-content-stack">
                   <div className="kpi-grid-3">
@@ -1560,7 +1571,7 @@ export default function App() {
                       return (
                         <div key={k} className="val-row">
                           <span className="val-dot" style={{ background: HAZARD_CLASSES[k].color }} />
-                          <span className="val-name">K{k} ({HAZARD_CLASSES[k].short})</span>
+                          <span className="val-name">Kelas {k} ({HAZARD_CLASSES[k].short})</span>
                           <span className="val-metric">{luas.toLocaleString()} ha ({pctL}%)</span>
                         </div>
                       );
@@ -1571,9 +1582,9 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* LUAS PENUTUPAN LAHAN PADA ZONA RAWAN BAHAYA (KELAS 4 DAN KELAS 5) */}
+                  {/* LUAS SELURUH 9 TUTUPAN LAHAN PADA ZONA RAWAN BAHAYA (KELAS 4 DAN KELAS 5) */}
                   <div className="validation-list">
-                    <div className="val-header">Luas Penutupan Lahan Zona Rawan (Kelas 4 & 5):</div>
+                    <div className="val-header">Luas Tutupan Lahan Zona Rawan Bahaya (Kelas 4 & 5):</div>
                     {dashboardStats.highHazardLulcList.length > 0 ? (
                       <>
                         {dashboardStats.highHazardLulcList.map((item, idx) => {
@@ -1589,7 +1600,7 @@ export default function App() {
                           );
                         })}
                         <div className="val-row total-row">
-                          <span className="val-name"><b>Total Zona Rawan (K4+K5)</b></span>
+                          <span className="val-name"><b>Total Zona Rawan (Kelas 4 & 5)</b></span>
                           <span className="val-metric"><b>{Math.round(dashboardStats.totalLulcHighHa).toLocaleString()} ha</b></span>
                         </div>
                       </>
@@ -1685,7 +1696,7 @@ export default function App() {
                       return (
                         <div key={k} className="val-row">
                           <span className="val-dot" style={{ background: HAZARD_CLASSES[k].color }} />
-                          <span className="val-name">K{k} ({HAZARD_CLASSES[k].short})</span>
+                          <span className="val-name">Kelas {k} ({HAZARD_CLASSES[k].short})</span>
                           <span className="val-metric">{luas.toLocaleString()} ha ({pctL}%) | {pctH}% HS</span>
                         </div>
                       );
