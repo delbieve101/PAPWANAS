@@ -1068,7 +1068,7 @@ html, body, #root {
   line-height: 1.4;
 }
 
-/* TAMBAHAN REVISI: DROPDOWN NILAI/SKOR PARAMETER, LEGENDA KANAN PETA, & INSPEKSI ATAS */
+/* TAMBAHAN REVISI: DROPDOWN NILAI/SKOR, PANEL BUKAAN LEGENDA, & STATUS MODE INSPEKSI */
 .param-row-with-select {
   display: flex;
   align-items: center;
@@ -1089,23 +1089,42 @@ html, body, #root {
   flex-shrink: 0;
 }
 
-.map-right-legend {
+/* Panel Bukaan Legenda Kelas Bahaya di Kanan Bawah (Tidak Tertutup Panel Kanan Atas) */
+.hazard-legend-drawer {
   position: absolute;
-  bottom: 124px;
+  bottom: 48px;
   right: 48px;
-  z-index: 1000;
+  z-index: 1005;
   background: var(--bg-panel);
   border: 1px solid var(--border-color);
   border-radius: 8px;
-  padding: 7px 10px;
   box-shadow: 0 4px 14px var(--shadow-color);
-  min-width: 185px;
+  min-width: 215px;
+  overflow: hidden;
 }
 
-.map-right-legend h4 {
-  font-size: calc(10.5px * var(--font-scale));
+.hazard-legend-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--bg-card);
+  border: none;
   color: var(--accent-red);
-  margin-bottom: 4px;
+  font-size: calc(10.5px * var(--font-scale));
+  font-weight: 700;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+
+.hazard-legend-toggle:hover {
+  background: var(--border-color);
+}
+
+.hazard-legend-content {
+  padding: 7px 10px;
+  border-top: 1px solid var(--border-color);
 }
 
 .top-inspect-box {
@@ -1113,9 +1132,39 @@ html, body, #root {
   border-left: 3px solid var(--accent-red);
 }
 
+.inspect-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 5px;
+}
+
+.mode-status-pill {
+  font-size: calc(8.5px * var(--font-scale));
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text-muted);
+  border: 1px solid var(--border-color);
+}
+
+.mode-status-pill.active {
+  background: var(--accent-red);
+  color: #ffffff;
+  border-color: var(--accent-red);
+}
+
 .kpi-grid-3 {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 5px;
   margin-bottom: 8px;
+}
+
+.total-row {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border-color);
 }

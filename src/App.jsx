@@ -8,11 +8,11 @@ import {
   Layers, Map as MapIcon, Filter, Maximize2,
   ChevronLeft, ChevronRight, BarChart3, Crosshair, Download,
   Sun, Moon, Pentagon, Trash2, X, ChevronUp, ChevronDown,
-  Scale, Database, Flame, ShieldAlert, Sliders
+  Scale, Database, Flame, ShieldAlert, Sliders, Hand
 } from 'lucide-react';
 import './App.css';
 
-// 1. KONFIGURASI BASEMAP (TANPA BASEMAP MODE MALAM)
+// 1. KONFIGURASI BASEMAP
 const BASEMAPS = {
   imagery: {
     name: 'World Imagery',
@@ -166,6 +166,24 @@ const BASELINE_CLASS_STATS = {
   3: { luasHa: 1312187, sel: 93307, hs: 141, pctLuas: 21.97, pctHs: 1.07 },
   4: { luasHa: 372692, sel: 26502, hs: 4168, pctLuas: 6.24, pctHs: 31.61 },
   5: { luasHa: 21866, sel: 1555, hs: 8399, pctLuas: 0.37, pctHs: 63.71 }
+};
+
+const LULC_CLASS_LABELS = {
+  3: { name: 'Hutan', color: '#1b5e20' },
+  1: { name: 'Hutan', color: '#1b5e20' },
+  5: { name: 'Mangrove', color: '#00bfa5' },
+  2: { name: 'Mangrove', color: '#00bfa5' },
+  24: { name: 'Pemukiman', color: '#e53935' },
+  33: { name: 'Sungai / Badan Air', color: '#29b6f6' },
+  4: { name: 'Sungai', color: '#29b6f6' },
+  35: { name: 'Sawit', color: '#f57c00' },
+  7: { name: 'Sawit', color: '#f57c00' },
+  40: { name: 'Sawah', color: '#c0ca33' },
+  8: { name: 'Sawah', color: '#c0ca33' },
+  76: { name: 'Gambut', color: '#6d4c41' },
+  9: { name: 'Gambut', color: '#6d4c41' },
+  13: { name: 'Vegetasi Non-Hutan', color: '#ff9800' },
+  25: { name: 'Lahan Terbuka', color: '#ff9800' }
 };
 
 const MONTHS_SHORT = [
@@ -341,17 +359,7 @@ function getParameterFeatureStyle(paramId, feature, defaultColor, opacityVal, vi
 
   if (paramId === 'lulc') {
     const code = Number(rawNilai ?? rawSkor);
-    const lulcColors = {
-      3: '#1b5e20', 1: '#1b5e20',
-      5: '#00bfa5', 2: '#00bfa5',
-      24: '#e53935',
-      33: '#29b6f6', 4: '#29b6f6',
-      35: '#f57c00', 7: '#f57c00',
-      40: '#c0ca33', 8: '#c0ca33',
-      76: '#6d4c41', 9: '#6d4c41',
-      13: '#ff9800', 25: '#ff9800'
-    };
-    const c = lulcColors[code] || getScoreColor(rawSkor);
+    const c = LULC_CLASS_LABELS[code]?.color || getScoreColor(rawSkor);
     return { color: c, fillColor: c, weight: 0.3, fillOpacity: opacityVal };
   }
 
@@ -399,7 +407,6 @@ function getParameterFeatureStyle(paramId, feature, defaultColor, opacityVal, vi
   return { color: defaultColor, fillColor: defaultColor, weight: 0.4, fillOpacity: opacityVal };
 }
 
-// Ambil nilai AQC_Date secara case-insensitive & parse berbagai format tanggal
 function getRawAqcDate(props) {
   if (!props) return null;
   const direct = props.AQC_Date ?? props.AQC_DATE ?? props.aqc_date ?? props.ACQ_Date ?? props.ACQ_DATE ?? props.acq_date ?? props.tanggal ?? props.DATE ?? props.date;
@@ -412,7 +419,6 @@ function parseHotspotDate(props) {
   const raw = getRawAqcDate(props);
   if (raw === null || raw === undefined) return { year: null, month: null, day: null, dateKey: null };
 
-  // Jika angka serial Excel (misal 44800 - 47000)
   if (typeof raw === 'number' && raw > 30000 && raw < 60000) {
     const utcDays = Math.floor(raw - 25569);
     const dObj = new Date(utcDays * 86400 * 1000);
@@ -425,8 +431,6 @@ function parseHotspotDate(props) {
   }
 
   const str = String(raw).trim();
-
-  // Format 1: YYYY-MM-DD atau YYYY/MM/DD (dengan atau tanpa jam)
   const ymdMatch = str.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
   if (ymdMatch) {
     const y = Number(ymdMatch[1]);
@@ -437,13 +441,11 @@ function parseHotspotDate(props) {
     }
   }
 
-  // Format 2: DD/MM/YYYY atau DD-MM-YYYY (misal 26/10/2026 atau 05-09-2023)
   const dmyMatch = str.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
   if (dmyMatch) {
     const p1 = Number(dmyMatch[1]);
     const p2 = Number(dmyMatch[2]);
     const y = Number(dmyMatch[3]);
-    // Jika p1 > 12 maka pasti DD/MM/YYYY; jika keduanya <= 12, anggap DD/MM/YYYY (standar Indonesia/QGIS)
     const d = p2 > 12 ? p2 : p1;
     const m = p2 > 12 ? p1 : p2;
     if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
@@ -451,7 +453,6 @@ function parseHotspotDate(props) {
     }
   }
 
-  // Format 3: YYYYMMDD (8 digit tanpa pemisah)
   const compactMatch = str.match(/^(\d{4})(\d{2})(\d{2})/);
   if (compactMatch) {
     const y = Number(compactMatch[1]);
@@ -462,7 +463,6 @@ function parseHotspotDate(props) {
     }
   }
 
-  // Fallback JS Date
   const dObj = new Date(str);
   if (!isNaN(dObj.getTime())) {
     const y = dObj.getFullYear();
@@ -505,11 +505,13 @@ export default function App() {
   const mapInstanceRef = useRef(null);
   const tileLayerRef = useRef(null);
   const drawnItemsRef = useRef(null);
+  const activePolygonDrawerRef = useRef(null);
 
   const hazardLayerGroupRef = useRef(null);
   const paramLayerGroupRef = useRef(null);
   const boundaryLayerGroupRef = useRef(null);
-  const hotspotLayerGroupRef = useRef(null);
+  const hotspotModelLayerGroupRef = useRef(null);
+  const hotspotValLayerGroupRef = useRef(null);
 
   // Data Spasial & CSV Validasi
   const [boundaryData, setBoundaryData] = useState(null);
@@ -526,8 +528,9 @@ export default function App() {
   const [activeBasemap, setActiveBasemap] = useState('imagery');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isRightPanelOpen, setIsRightPanelOpen] = useState(true);
+  const [isHazardLegendOpen, setIsHazardLegendOpen] = useState(false); // Panel bukaan legenda kelas bahaya
 
-  // Tab Panel Kanan: 'validation' | 'impact'
+  // Tab Panel Kanan: 'impact' | 'validation'
   const [rightTab, setRightTab] = useState('impact');
 
   // Modal Khusus
@@ -546,13 +549,16 @@ export default function App() {
   const [isAllTime, setIsAllTime] = useState(true);
   const [selectedDateIdx, setSelectedDateIdx] = useState(0);
 
-  // Layer Visibility & Opacity
+  // Layer Visibility & Opacity (Hotspot Model 2022–2025 & Hotspot Validasi 2026 DIPISAH)
   const [showHazard, setShowHazard] = useState(true);
   const [hazardOpacity, setHazardOpacity] = useState(0.9);
-  const [showHotspot, setShowHotspot] = useState(true);
-  const [hotspotOpacity, setHotspotOpacity] = useState(1.0);
+  const [showHotspotModel, setShowHotspotModel] = useState(true);
+  const [hotspotModelOpacity, setHotspotModelOpacity] = useState(1.0);
+  const [showHotspotVal, setShowHotspotVal] = useState(true);
+  const [hotspotValOpacity, setHotspotValOpacity] = useState(1.0);
   const [showBoundary, setShowBoundary] = useState(true);
   const [boundaryOpacity, setBoundaryOpacity] = useState(1.0);
+
   const [activeParams, setActiveParams] = useState({});
   const [paramViewModes, setParamViewModes] = useState({
     lulc: 'nilai', peat: 'nilai', access: 'nilai', rain: 'nilai', temp: 'nilai', slope: 'nilai'
@@ -562,8 +568,8 @@ export default function App() {
   });
   const [popupParamLegend, setPopupParamLegend] = useState(null);
 
-  // Mode Gambar Titik / Poligon
-  const [drawMode, setDrawMode] = useState('POINT');
+  // Mode Gambar Titik / Poligon (DEFAULT: 'NONE' agar kursor di basemap tidak langsung menggambar/memunculkan info)
+  const [drawMode, setDrawMode] = useState('NONE');
   const [spatialAnalysis, setSpatialAnalysis] = useState(null);
 
   useEffect(() => {
@@ -587,14 +593,15 @@ export default function App() {
 
     map.createPane('hazardPane').style.zIndex = 410;
     map.createPane('paramPane').style.zIndex = 420;
-    map.createPane('boundaryPane').style.zIndex = 480; // Shape & batas kabupaten di atas peta tematik
-    map.createPane('hotspotPane').style.zIndex = 650;  // Titik hotspot di atas polygon
-    map.createPane('drawPane').style.zIndex = 750;     // Layer titik & poligon inspeksi PALING ATAS
+    map.createPane('boundaryPane').style.zIndex = 480;
+    map.createPane('hotspotPane').style.zIndex = 650;
+    map.createPane('drawPane').style.zIndex = 750; // Layer titik & poligon inspeksi PALING ATAS
 
     hazardLayerGroupRef.current = L.layerGroup().addTo(map);
     paramLayerGroupRef.current = L.layerGroup().addTo(map);
     boundaryLayerGroupRef.current = L.layerGroup().addTo(map);
-    hotspotLayerGroupRef.current = L.layerGroup().addTo(map);
+    hotspotModelLayerGroupRef.current = L.layerGroup().addTo(map);
+    hotspotValLayerGroupRef.current = L.layerGroup().addTo(map);
 
     const drawnItems = new L.FeatureGroup([], { pane: 'drawPane' });
     map.addLayer(drawnItems);
@@ -616,6 +623,7 @@ export default function App() {
       if (e.layer.bringToFront) e.layer.bringToFront();
       analyzeDrawnGeometry(e.layer.toGeoJSON(), 'POLYGON');
       setDrawMode('NONE');
+      activePolygonDrawerRef.current = null;
     });
 
     mapInstanceRef.current = map;
@@ -625,13 +633,15 @@ export default function App() {
       fetch('./kelas_bahaya.geojson').then(r => r.ok ? r.json() : null),
       fetch('./hotspot.geojson').then(r => r.ok ? r.json() : null),
       fetch('./hotspot_2026.geojson').then(r => r.ok ? r.json() : null),
+      fetch('./data_tutupan_lahan.geojson').then(r => r.ok ? r.json() : null),
       fetch('./AUC_success_rate_2022_2025.csv').then(r => r.ok ? r.text() : null),
       fetch('./AUC_prediction_rate_2026.csv').then(r => r.ok ? r.text() : null)
-    ]).then(([resB, resH, resHs, resHs26, resCsvSr, resCsvPr]) => {
+    ]).then(([resB, resH, resHs, resHs26, resLulc, resCsvSr, resCsvPr]) => {
       if (resB.value) setBoundaryData(resB.value);
       if (resH.value) setHazardData(resH.value);
       if (resHs.value) setHotspotData(resHs.value);
       if (resHs26.value) setHotspot2026Data(resHs26.value);
+      if (resLulc.value) setParamGeojsons(prev => ({ ...prev, lulc: resLulc.value }));
       if (resCsvSr.value) setCsvSuccessRate(parseAucCsvText(resCsvSr.value));
       if (resCsvPr.value) setCsvPredictionRate(parseAucCsvText(resCsvPr.value));
     });
@@ -642,19 +652,26 @@ export default function App() {
     };
   }, []);
 
-  // Gabungkan semua titik hotspot & ekstrak seluruh tanggal unik AQC_Date secara kronologis
-  const { allHotspots, uniqueAqcDates } = useMemo(() => {
-    const combined = [
-      ...(hotspotData?.features || []).map(f => {
-        const parsed = parseHotspotDate(f.properties);
-        return { ...f, _is2026: parsed.year === 2026, _parsedDate: parsed };
-      }),
-      ...(hotspot2026Data?.features || []).map(f => {
-        const parsed = parseHotspotDate(f.properties);
-        return { ...f, _is2026: true, _parsedDate: parsed };
-      })
-    ];
+  // Pisahkan Hotspot Model (2022–2025) & Hotspot Validasi (2026), lalu ekstrak tanggal unik AQC_Date
+  const { hotspotsModel2022, hotspotsVal2026, uniqueAqcDates } = useMemo(() => {
+    const modelList = [];
+    const valList = [];
 
+    (hotspotData?.features || []).forEach(f => {
+      const parsed = parseHotspotDate(f.properties);
+      if (parsed.year === 2026) {
+        valList.push({ ...f, _is2026: true, _parsedDate: parsed });
+      } else {
+        modelList.push({ ...f, _is2026: false, _parsedDate: parsed });
+      }
+    });
+
+    (hotspot2026Data?.features || []).forEach(f => {
+      const parsed = parseHotspotDate(f.properties);
+      valList.push({ ...f, _is2026: true, _parsedDate: parsed });
+    });
+
+    const combined = [...modelList, ...valList];
     const dateMap = new Map();
     combined.forEach(f => {
       const p = f._parsedDate;
@@ -674,7 +691,8 @@ export default function App() {
 
     const sortedDates = Array.from(dateMap.values()).sort((a, b) => a.dateKey.localeCompare(b.dateKey));
     return {
-      allHotspots: combined,
+      hotspotsModel2022: modelList,
+      hotspotsVal2026: valList,
       uniqueAqcDates: sortedDates.length > 0
         ? sortedDates
         : [{ dateKey: '2026-10-26', year: 2026, month: 10, day: 26, count: 0 }]
@@ -691,19 +709,29 @@ export default function App() {
     dateKey: '2026-10-26', year: 2026, month: 10, day: 26, count: 0
   };
 
-  // Hotspot yang tampil: semua jika SEMUA aktif, atau hanya tanggal persis sesuai AQC_Date yang dipilih
-  const filteredHotspots = useMemo(() => {
-    if (isAllTime) return allHotspots;
-    return allHotspots.filter(f => f._parsedDate?.dateKey === activeDateObj.dateKey);
-  }, [allHotspots, isAllTime, activeDateObj]);
+  // Filter masing-masing layer hotspot berdasarkan AQC_Date
+  const filteredHotspotsModel = useMemo(() => {
+    if (isAllTime) return hotspotsModel2022;
+    return hotspotsModel2022.filter(f => f._parsedDate?.dateKey === activeDateObj.dateKey);
+  }, [hotspotsModel2022, isAllTime, activeDateObj]);
 
-  // Daftar tahun unik untuk spinner tahun
+  const filteredHotspotsVal = useMemo(() => {
+    if (isAllTime) return hotspotsVal2026;
+    return hotspotsVal2026.filter(f => f._parsedDate?.dateKey === activeDateObj.dateKey);
+  }, [hotspotsVal2026, isAllTime, activeDateObj]);
+
+  const totalDisplayedHotspots = useMemo(() => {
+    let total = 0;
+    if (showHotspotModel) total += filteredHotspotsModel.length;
+    if (showHotspotVal) total += filteredHotspotsVal.length;
+    return total;
+  }, [showHotspotModel, showHotspotVal, filteredHotspotsModel, filteredHotspotsVal]);
+
   const uniqueYearsList = useMemo(() => {
     const s = new Set(uniqueAqcDates.map(d => d.year));
     return Array.from(s).sort((a, b) => a - b);
   }, [uniqueAqcDates]);
 
-  // Poligon shape biasa dari batas_kabupaten.geojson sesuai kabupaten yang dicentang
   const selectedBoundaryPolys = useMemo(() => {
     if (!boundaryData?.features || selectedRegencies.length === 0) return [];
     const normalizedSelected = new Set(selectedRegencies.map(normalizeKabName));
@@ -717,7 +745,7 @@ export default function App() {
     });
   }, [boundaryData, selectedRegencies]);
 
-  // Analisis Spasial Titik / Poligon (Tanpa Emisi Karbon)
+  // Analisis Spasial Titik / Poligon (Hanya berjalan ketika mode inspeksi diaktifkan)
   const analyzeDrawnGeometry = (geomFeature, type) => {
     const areaHa = type === 'POLYGON' ? (turf.area(geomFeature) / 10000) : 0;
     const classBreakdown = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
@@ -757,7 +785,11 @@ export default function App() {
 
     let hotspotCount = 0;
     if (type === 'POLYGON') {
-      filteredHotspots.forEach(hs => {
+      const activeHsList = [
+        ...(showHotspotModel ? filteredHotspotsModel : []),
+        ...(showHotspotVal ? filteredHotspotsVal : [])
+      ];
+      activeHsList.forEach(hs => {
         if (hs.geometry && turf.booleanPointInPolygon(hs, geomFeature)) hotspotCount++;
       });
     }
@@ -774,6 +806,13 @@ export default function App() {
     });
     setIsRightPanelOpen(true);
   };
+
+  // Ubah gaya kursor hanya saat mode inspeksi aktif
+  useEffect(() => {
+    const container = mapContainerRef.current;
+    if (!container) return;
+    container.style.cursor = drawMode !== 'NONE' ? 'crosshair' : '';
+  }, [drawMode]);
 
   useEffect(() => {
     const map = mapInstanceRef.current;
@@ -796,20 +835,46 @@ export default function App() {
 
     map.on('click', onMapClick);
     return () => map.off('click', onMapClick);
-  }, [drawMode, hazardData, filteredHotspots]);
+  }, [drawMode, hazardData, filteredHotspotsModel, filteredHotspotsVal, showHotspotModel, showHotspotVal]);
 
-  const startPolygonDraw = () => {
-    setDrawMode('POLYGON');
-    if (mapInstanceRef.current) {
-      new L.Draw.Polygon(mapInstanceRef.current, {
-        shapeOptions: {
-          pane: 'drawPane',
-          color: '#ff3131',
-          fillColor: '#ff914d',
-          fillOpacity: 0.35,
-          weight: 2.5
-        }
-      }).enable();
+  const stopDrawModes = () => {
+    if (activePolygonDrawerRef.current) {
+      activePolygonDrawerRef.current.disable();
+      activePolygonDrawerRef.current = null;
+    }
+    setDrawMode('NONE');
+  };
+
+  const togglePointDraw = () => {
+    if (drawMode === 'POINT') {
+      stopDrawModes();
+    } else {
+      if (activePolygonDrawerRef.current) {
+        activePolygonDrawerRef.current.disable();
+        activePolygonDrawerRef.current = null;
+      }
+      setDrawMode('POINT');
+    }
+  };
+
+  const togglePolygonDraw = () => {
+    if (drawMode === 'POLYGON') {
+      stopDrawModes();
+    } else {
+      setDrawMode('POLYGON');
+      if (mapInstanceRef.current) {
+        const drawer = new L.Draw.Polygon(mapInstanceRef.current, {
+          shapeOptions: {
+            pane: 'drawPane',
+            color: '#ff3131',
+            fillColor: '#ff914d',
+            fillOpacity: 0.35,
+            weight: 2.5
+          }
+        });
+        activePolygonDrawerRef.current = drawer;
+        drawer.enable();
+      }
     }
   };
 
@@ -849,7 +914,7 @@ export default function App() {
     const map = mapInstanceRef.current;
     if (!map) return;
 
-    // 1. Layer Kelas Bahaya Gabungan (Utuh seluruh Papua Barat)
+    // 1. Layer Kelas Bahaya Gabungan
     hazardLayerGroupRef.current.clearLayers();
     if (showHazard && hazardData?.features) {
       const filteredHazard = {
@@ -912,10 +977,9 @@ export default function App() {
       const bLayer = L.geoJSON({ type: 'FeatureCollection', features: selectedBoundaryPolys }, {
         pane: 'boundaryPane',
         style: {
-          color: '#111827', // Batas administrasi tipis & tetap hitam
+          color: '#111827',
           weight: isSubsetRegency ? 1.25 : 0.75,
           opacity: boundaryOpacity,
-          // Jika kabupaten tertentu dipilih (misal hanya Kab. Kaimana), tampilkan shape area poligon kabupatennya
           fillColor: isSubsetRegency ? '#2563eb' : 'transparent',
           fillOpacity: isSubsetRegency ? 0.26 : 0
         },
@@ -930,33 +994,55 @@ export default function App() {
       map.fitBounds(bLayer.getBounds(), { padding: [25, 25] });
     }
 
-    // 4. Layer Titik Hotspot (Pane: hotspotPane - zIndex 650, PALING ATAS DI ATAS POLIGON)
-    hotspotLayerGroupRef.current.clearLayers();
-    if (showHotspot && filteredHotspots.length > 0) {
-      L.geoJSON({ type: 'FeatureCollection', features: filteredHotspots }, {
+    // 4A. Layer Hotspot Model (2022–2025)
+    hotspotModelLayerGroupRef.current.clearLayers();
+    if (showHotspotModel && filteredHotspotsModel.length > 0) {
+      L.geoJSON({ type: 'FeatureCollection', features: filteredHotspotsModel }, {
         pane: 'hotspotPane',
         pointToLayer: (f, latlng) => L.circleMarker(latlng, {
           pane: 'hotspotPane',
-          radius: f._is2026 ? 3.5 : 2.8,
-          fillColor: f._is2026 ? '#facc15' : '#ff0000',
+          radius: 2.8,
+          fillColor: '#ff0000',
           color: '#ffffff',
           weight: 0.6,
-          fillOpacity: hotspotOpacity
+          fillOpacity: hotspotModelOpacity
         }),
         onEachFeature: (f, layer) => {
           const tgl = getRawAqcDate(f.properties) || '-';
-          layer.bindPopup(`<b>Titik Hotspot (${f._is2026 ? 'Validasi 2026' : 'Model 2022–2025'})</b><br/>AQC_Date: ${tgl}`);
+          layer.bindPopup(`<b>Hotspot Model (2022–2025)</b><br/>AQC_Date: ${tgl}`);
         }
-      }).addTo(hotspotLayerGroupRef.current);
+      }).addTo(hotspotModelLayerGroupRef.current);
+    }
+
+    // 4B. Layer Hotspot Validasi (2026) - TERPISAH
+    hotspotValLayerGroupRef.current.clearLayers();
+    if (showHotspotVal && filteredHotspotsVal.length > 0) {
+      L.geoJSON({ type: 'FeatureCollection', features: filteredHotspotsVal }, {
+        pane: 'hotspotPane',
+        pointToLayer: (f, latlng) => L.circleMarker(latlng, {
+          pane: 'hotspotPane',
+          radius: 3.5,
+          fillColor: '#facc15',
+          color: '#111827',
+          weight: 0.6,
+          fillOpacity: hotspotValOpacity
+        }),
+        onEachFeature: (f, layer) => {
+          const tgl = getRawAqcDate(f.properties) || '-';
+          layer.bindPopup(`<b>Hotspot Validasi (2026)</b><br/>AQC_Date: ${tgl}`);
+        }
+      }).addTo(hotspotValLayerGroupRef.current);
     }
   }, [
-    boundaryData, hazardData, filteredHotspots,
+    boundaryData, hazardData,
+    filteredHotspotsModel, filteredHotspotsVal,
     selectedRegencies, selectedBoundaryPolys, selectedClassFilter,
-    showBoundary, boundaryOpacity, showHazard, hazardOpacity, showHotspot, hotspotOpacity,
+    showBoundary, boundaryOpacity, showHazard, hazardOpacity,
+    showHotspotModel, hotspotModelOpacity, showHotspotVal, hotspotValOpacity,
     activeParams, paramViewModes, paramGeojsons, paramOpacities, themeMode
   ]);
 
-  // KALKULASI VALIDASI & ANALISIS DAMPAK
+  // KALKULASI LUAS PER KELAS & LUAS PENUTUPAN LAHAN DI ZONA RAWAN BAHAYA (KELAS 4 & 5)
   const dashboardStats = useMemo(() => {
     const areaByClass = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
     const hsByClass = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
@@ -964,15 +1050,26 @@ export default function App() {
     if (hazardData?.features?.length) {
       hazardData.features.forEach(f => {
         const k = Math.round(Number(f.properties?.kelas || 0));
-        if (areaByClass[k] !== undefined) areaByClass[k] += Number(f.properties?.luas_ha || 0);
+        if (areaByClass[k] !== undefined) {
+          const attrArea = Number(f.properties?.luas_ha);
+          if (!isNaN(attrArea) && attrArea > 0) {
+            areaByClass[k] += attrArea;
+          } else if (f.geometry) {
+            areaByClass[k] += turf.area(f) / 10000;
+          }
+        }
       });
     } else {
       for (let k = 1; k <= 5; k++) areaByClass[k] = BASELINE_CLASS_STATS[k].luasHa;
     }
 
-    const hasClassifiedHotspots = filteredHotspots.some(f => f.properties?.kelas !== undefined);
+    const activeHs = [
+      ...(showHotspotModel ? filteredHotspotsModel : []),
+      ...(showHotspotVal ? filteredHotspotsVal : [])
+    ];
+    const hasClassifiedHotspots = activeHs.some(f => f.properties?.kelas !== undefined);
     if (hasClassifiedHotspots) {
-      filteredHotspots.forEach(f => {
+      activeHs.forEach(f => {
         const k = Math.round(Number(f.properties?.kelas || 0));
         if (hsByClass[k] !== undefined) hsByClass[k] += 1;
       });
@@ -988,6 +1085,42 @@ export default function App() {
     const highHsPct = totHs > 0 ? ((highHs / totHs) * 100).toFixed(1) : '95.3';
     const highAreaPct = totArea > 0 ? ((highArea / totArea) * 100).toFixed(1) : '6.6';
 
+    // Hitung Luas Penutupan Lahan pada Zona Rawan Bahaya (Kelas 4 & Kelas 5)
+    const highHazardLulcMap = {};
+    const lulcGeo = paramGeojsons.lulc;
+    if (hazardData?.features?.length && lulcGeo?.features?.length) {
+      const highHazardPolys = hazardData.features.filter(f => {
+        const k = Math.round(Number(f.properties?.kelas || 0));
+        return (k === 4 || k === 5) && f.geometry;
+      });
+
+      // Buat indeks titik pusat/centroid atau interseksi sel grid 375m
+      // Karena kelas_bahaya & data_tutupan_lahan berasal dari grid 375m yang sama, cek kecocokan spasial
+      lulcGeo.features.forEach(lf => {
+        if (!lf.geometry) return;
+        const props = lf.properties || {};
+        const code = Number(props.nilai ?? props.NILAI ?? props.Nilai ?? props.gridcode ?? props.kelas ?? 0);
+        const labelObj = LULC_CLASS_LABELS[code] || { name: `Kelas TL (${code})`, color: '#64748b' };
+        const cellAreaHa = Number(props.luas_ha) > 0 ? Number(props.luas_ha) : (turf.area(lf) / 10000);
+
+        try {
+          const centerPt = turf.pointOnFeature(lf);
+          const inHighZone = highHazardPolys.some(hf => turf.booleanPointInPolygon(centerPt, hf));
+          if (inHighZone) {
+            if (!highHazardLulcMap[labelObj.name]) {
+              highHazardLulcMap[labelObj.name] = { name: labelObj.name, color: labelObj.color, areaHa: 0 };
+            }
+            highHazardLulcMap[labelObj.name].areaHa += cellAreaHa;
+          }
+        } catch {
+          // Abaikan geometri tidak valid
+        }
+      });
+    }
+
+    const highHazardLulcList = Object.values(highHazardLulcMap).sort((a, b) => b.areaHa - a.areaHa);
+    const totalLulcHighHa = highHazardLulcList.reduce((acc, item) => acc + item.areaHa, 0);
+
     return {
       areaByClass,
       hsByClass,
@@ -997,12 +1130,14 @@ export default function App() {
       highHs,
       highHsPct,
       highAreaPct,
+      highHazardLulcList,
+      totalLulcHighHa,
       aucSuccess: csvSuccessRate ? csvSuccessRate.aucValue : 0.6569,
       aucPrediction: csvPredictionRate ? csvPredictionRate.aucValue : 0.5189,
       successCurve: csvSuccessRate?.points || [],
       predictionCurve: csvPredictionRate?.points || []
     };
-  }, [hazardData, filteredHotspots, csvSuccessRate, csvPredictionRate]);
+  }, [hazardData, paramGeojsons.lulc, filteredHotspotsModel, filteredHotspotsVal, showHotspotModel, showHotspotVal, csvSuccessRate, csvPredictionRate]);
 
   // Simulasi Perhitungan Weighted Overlay On-the-Fly
   const simulatedResult = useMemo(() => {
@@ -1072,7 +1207,6 @@ export default function App() {
     if (found) setSelectedDateIdx(found.idx);
   };
 
-  // Daftar tanggal AQC_Date pada bulan & tahun aktif untuk ditampilkan di ruler ticks
   const datesInActiveMonth = useMemo(() => {
     return uniqueAqcDates
       .map((d, idx) => ({ ...d, globalIdx: idx }))
@@ -1116,7 +1250,7 @@ export default function App() {
               </button>
             </div>
 
-            {/* Filter 7 Kabupaten (Menampilkan Shape Area Kabupaten & Batas Administrasinya) */}
+            {/* Filter 7 Kabupaten */}
             <div className="control-group">
               <div className="label-row">
                 <label><Filter size={12} /> Kabupaten ({selectedRegencies.length}/7)</label>
@@ -1152,16 +1286,26 @@ export default function App() {
               </select>
             </div>
 
-            {/* Layer Utama & Transparansi */}
+            {/* Layer Utama & Transparansi (Hotspot Model & Hotspot Validasi TERPISAH) */}
             <div className="control-group">
               <label><Layers size={12} /> Transparansi Layer & Parameter</label>
               <div className="layer-list">
                 <div className="layer-card">
                   <label className="layer-item">
-                    <input type="checkbox" checked={showHotspot} onChange={() => setShowHotspot(!showHotspot)} />
-                    <span>Hotspot (Layer Atas • AQC_Date)</span>
+                    <input type="checkbox" checked={showHotspotModel} onChange={() => setShowHotspotModel(!showHotspotModel)} />
+                    <span className="dot" style={{ background: '#ff0000', borderRadius: '50%', width: 9, height: 9 }}></span>
+                    <span>Hotspot Model (2022–2025)</span>
                   </label>
-                  <input type="range" min="0" max="1" step="0.05" value={hotspotOpacity} onChange={(e) => setHotspotOpacity(Number(e.target.value))} className="opacity-slider" />
+                  <input type="range" min="0" max="1" step="0.05" value={hotspotModelOpacity} onChange={(e) => setHotspotModelOpacity(Number(e.target.value))} className="opacity-slider" />
+                </div>
+
+                <div className="layer-card">
+                  <label className="layer-item">
+                    <input type="checkbox" checked={showHotspotVal} onChange={() => setShowHotspotVal(!showHotspotVal)} />
+                    <span className="dot" style={{ background: '#facc15', border: '1px solid #111827', borderRadius: '50%', width: 9, height: 9 }}></span>
+                    <span>Hotspot Validasi (2026)</span>
+                  </label>
+                  <input type="range" min="0" max="1" step="0.05" value={hotspotValOpacity} onChange={(e) => setHotspotValOpacity(Number(e.target.value))} className="opacity-slider" />
                 </div>
 
                 <div className="layer-card">
@@ -1257,23 +1401,35 @@ export default function App() {
         </div>
       )}
 
-      {/* LEGENDA KELAS BAHAYA MELAYANG DI KANAN PETA */}
-      <div className="map-right-legend">
-        <h4>Legenda Kelas Bahaya (1 - 5)</h4>
-        {[5, 4, 3, 2, 1].map(k => (
-          <div key={k} className="legend-item">
-            <span className="dot" style={{ background: HAZARD_CLASSES[k].color }}></span>
-            <span>{HAZARD_CLASSES[k].label}</span>
+      {/* PANEL BUKAAN LEGENDA KELAS BAHAYA (TIDAK STATIS / TIDAK TERTUTUP PANEL KANAN ATAS) */}
+      <div className="hazard-legend-drawer">
+        <button
+          className="hazard-legend-toggle"
+          onClick={() => setIsHazardLegendOpen(prev => !prev)}
+          title="Buka atau tutup legenda kelas bahaya"
+        >
+          <span>Legenda Kelas Bahaya (1 - 5)</span>
+          {isHazardLegendOpen ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
+        </button>
+
+        {isHazardLegendOpen && (
+          <div className="hazard-legend-content">
+            {[5, 4, 3, 2, 1].map(k => (
+              <div key={k} className="legend-item">
+                <span className="dot" style={{ background: HAZARD_CLASSES[k].color }}></span>
+                <span>{HAZARD_CLASSES[k].label}</span>
+              </div>
+            ))}
+            <div className="legend-item" style={{ marginTop: 4, paddingTop: 4, borderTop: '1px dashed var(--border-color)' }}>
+              <span className="dot" style={{ background: '#ff0000', borderRadius: '50%' }}></span>
+              <span>Hotspot Model (2022–2025)</span>
+            </div>
+            <div className="legend-item">
+              <span className="dot" style={{ background: '#facc15', border: '1px solid #111827', borderRadius: '50%' }}></span>
+              <span>Hotspot Validasi (2026)</span>
+            </div>
           </div>
-        ))}
-        <div className="legend-item" style={{ marginTop: 4, paddingTop: 4, borderTop: '1px dashed var(--border-color)' }}>
-          <span className="dot" style={{ background: '#ff0000', borderRadius: '50%' }}></span>
-          <span>Hotspot Model (2022–2025)</span>
-        </div>
-        <div className="legend-item">
-          <span className="dot" style={{ background: '#facc15', borderRadius: '50%' }}></span>
-          <span>Hotspot Validasi (2026)</span>
-        </div>
+        )}
       </div>
 
       {/* PANEL KANAN */}
@@ -1291,26 +1447,45 @@ export default function App() {
 
           {isRightPanelOpen && (
             <>
-              {/* ALAT INSPEKSI DAMPAK LOKAL (TITIK / POLIGON) PALING ATAS */}
+              {/* ALAT INSPEKSI DAMPAK LOKAL DENGAN TOMBOL AKTIVASI EKSPLISIT */}
               <div className="inspect-box top-inspect-box">
-                <div className="inspect-title"><Crosshair size={12} /> Inspeksi Titik / Poligon Area Kajian</div>
+                <div className="inspect-title-row">
+                  <div className="inspect-title"><Crosshair size={12} /> Inspeksi Titik / Poligon Area Kajian</div>
+                  <span className={`mode-status-pill ${drawMode !== 'NONE' ? 'active' : ''}`}>
+                    {drawMode === 'POINT' ? 'Mode Titik Aktif' : drawMode === 'POLYGON' ? 'Mode Poligon Aktif' : 'Mode Navigasi'}
+                  </span>
+                </div>
+
                 <div className="draw-btn-row">
                   <button
-                    className={`mode-btn ${drawMode === 'POINT' ? 'active' : ''}`}
-                    onClick={() => setDrawMode('POINT')}
+                    className={`mode-btn ${drawMode === 'NONE' ? 'active' : ''}`}
+                    onClick={stopDrawModes}
+                    title="Mode Navigasi Peta Normal (Klik basemap tidak menambah titik)"
                   >
-                    <Crosshair size={11} /> Pilih Titik
+                    <Hand size={11} /> Navigasi
+                  </button>
+                  <button
+                    className={`mode-btn ${drawMode === 'POINT' ? 'active' : ''}`}
+                    onClick={togglePointDraw}
+                    title="Aktifkan mode tambah titik pada peta"
+                  >
+                    <Crosshair size={11} /> {drawMode === 'POINT' ? 'Batal Titik' : 'Tambah Titik'}
                   </button>
                   <button
                     className={`mode-btn ${drawMode === 'POLYGON' ? 'active' : ''}`}
-                    onClick={startPolygonDraw}
+                    onClick={togglePolygonDraw}
+                    title="Aktifkan mode gambar poligon pada peta"
                   >
-                    <Pentagon size={11} /> Gambar Poligon
+                    <Pentagon size={11} /> {drawMode === 'POLYGON' ? 'Batal Poligon' : 'Gambar Poligon'}
                   </button>
                   <button
                     className="mode-btn clear"
-                    onClick={() => { drawnItemsRef.current?.clearLayers(); setSpatialAnalysis(null); }}
-                    title="Hapus Gambar"
+                    onClick={() => {
+                      stopDrawModes();
+                      drawnItemsRef.current?.clearLayers();
+                      setSpatialAnalysis(null);
+                    }}
+                    title="Hapus Titik/Poligon & Reset"
                   >
                     <Trash2 size={11} />
                   </button>
@@ -1334,8 +1509,10 @@ export default function App() {
                 ) : (
                   <p className="inspect-hint">
                     {drawMode === 'POINT'
-                      ? 'Klik satu titik pada peta untuk membaca kelas bahaya dan evaluasi dampak lokalnya.'
-                      : 'Klik beberapa titik sudut di peta untuk membentuk poligon (klik titik awal untuk menutup).'}
+                      ? 'Mode Titik aktif: klik lokasi pada peta untuk memeriksa kelas bahaya.'
+                      : drawMode === 'POLYGON'
+                        ? 'Mode Poligon aktif: klik titik-titik sudut area kajian di peta (klik titik awal untuk menutup).'
+                        : 'Klik tombol "Tambah Titik" atau "Gambar Poligon" untuk mulai inspeksi lokasi.'}
                   </p>
                 )}
               </div>
@@ -1356,7 +1533,7 @@ export default function App() {
                 </button>
               </div>
 
-              {/* TAB 1: PANEL ANALISIS DAMPAK KARHUTLA */}
+              {/* TAB 1: PANEL ANALISIS DAMPAK KARHUTLA + LUAS PER KELAS + LUAS TUTUPAN LAHAN KELAS 4 & 5 */}
               {rightTab === 'impact' && (
                 <div className="tab-content-stack">
                   <div className="kpi-grid-3">
@@ -1372,6 +1549,53 @@ export default function App() {
                       <span className="stat-label">Porsi Luas Kritis</span>
                       <strong className="stat-value">{dashboardStats.highAreaPct}%</strong>
                     </div>
+                  </div>
+
+                  {/* TABEL LUAS PER KELAS (KELAS 1 - 5) */}
+                  <div className="validation-list">
+                    <div className="val-header">Luas Wilayah per Kelas Bahaya (1 - 5):</div>
+                    {[5, 4, 3, 2, 1].map(k => {
+                      const luas = Math.round(dashboardStats.areaByClass[k]);
+                      const pctL = dashboardStats.totArea > 0 ? ((luas / dashboardStats.totArea) * 100).toFixed(2) : '0.00';
+                      return (
+                        <div key={k} className="val-row">
+                          <span className="val-dot" style={{ background: HAZARD_CLASSES[k].color }} />
+                          <span className="val-name">K{k} ({HAZARD_CLASSES[k].short})</span>
+                          <span className="val-metric">{luas.toLocaleString()} ha ({pctL}%)</span>
+                        </div>
+                      );
+                    })}
+                    <div className="val-row total-row">
+                      <span className="val-name"><b>Total Luas Terpetakan</b></span>
+                      <span className="val-metric"><b>{Math.round(dashboardStats.totArea).toLocaleString()} ha (100%)</b></span>
+                    </div>
+                  </div>
+
+                  {/* LUAS PENUTUPAN LAHAN PADA ZONA RAWAN BAHAYA (KELAS 4 DAN KELAS 5) */}
+                  <div className="validation-list">
+                    <div className="val-header">Luas Penutupan Lahan Zona Rawan (Kelas 4 & 5):</div>
+                    {dashboardStats.highHazardLulcList.length > 0 ? (
+                      <>
+                        {dashboardStats.highHazardLulcList.map((item, idx) => {
+                          const pct = dashboardStats.totalLulcHighHa > 0
+                            ? ((item.areaHa / dashboardStats.totalLulcHighHa) * 100).toFixed(1)
+                            : '0.0';
+                          return (
+                            <div key={idx} className="val-row">
+                              <span className="val-dot" style={{ background: item.color }} />
+                              <span className="val-name">{item.name}</span>
+                              <span className="val-metric">{Math.round(item.areaHa).toLocaleString()} ha ({pct}%)</span>
+                            </div>
+                          );
+                        })}
+                        <div className="val-row total-row">
+                          <span className="val-name"><b>Total Zona Rawan (K4+K5)</b></span>
+                          <span className="val-metric"><b>{Math.round(dashboardStats.totalLulcHighHa).toLocaleString()} ha</b></span>
+                        </div>
+                      </>
+                    ) : (
+                      <p className="inspect-hint">Memuat/menghitung irisan spasial `data_tutupan_lahan.geojson` dengan Kelas 4 & 5...</p>
+                    )}
                   </div>
 
                   <div className="impact-box">
@@ -1396,7 +1620,7 @@ export default function App() {
                 </div>
               )}
 
-              {/* TAB 2: PANEL VALIDASI & KURVA ROC/AUC (DARI FILE CSV) */}
+              {/* TAB 2: PANEL VALIDASI & KURVA ROC/AUC */}
               {rightTab === 'validation' && (
                 <div className="tab-content-stack">
                   <div className="kpi-grid-4">
@@ -1462,7 +1686,7 @@ export default function App() {
                         <div key={k} className="val-row">
                           <span className="val-dot" style={{ background: HAZARD_CLASSES[k].color }} />
                           <span className="val-name">K{k} ({HAZARD_CLASSES[k].short})</span>
-                          <span className="val-metric">{pctL}% Luas | {pctH}% HS</span>
+                          <span className="val-metric">{luas.toLocaleString()} ha ({pctL}%) | {pctH}% HS</span>
                         </div>
                       );
                     })}
@@ -1551,7 +1775,7 @@ export default function App() {
         </div>
 
         <div className="timeline-badge-count">
-          {filteredHotspots.length.toLocaleString()} HS
+          {totalDisplayedHotspots.toLocaleString()} HS
           <small style={{ display: 'block', fontSize: '9px', color: '#cbd5e1', fontWeight: 500 }}>
             {isAllTime ? `Semua (${uniqueAqcDates.length} tgl)` : activeDateObj.dateKey}
           </small>
