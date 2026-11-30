@@ -3,70 +3,70 @@
   "rows": [
     {
       "kabupaten": "Manokwari",
-      "hutanHa": 1481,
-      "permukimanHa": 51,
+      "hutanHa": 179,
+      "permukimanHa": 0,
       "gambutHa": 0,
-      "totalHa": 1532
+      "totalHa": 179
     },
     {
       "kabupaten": "Manokwari Selatan",
-      "hutanHa": 208,
+      "hutanHa": 0,
       "permukimanHa": 0,
       "gambutHa": 0,
-      "totalHa": 208
+      "totalHa": 0
     },
     {
       "kabupaten": "Pegunungan Arfak",
-      "hutanHa": 1076,
-      "permukimanHa": 58,
+      "hutanHa": 0,
+      "permukimanHa": 598,
       "gambutHa": 0,
-      "totalHa": 1134
+      "totalHa": 598
     },
     {
       "kabupaten": "Teluk Wondama",
-      "hutanHa": 14153,
-      "permukimanHa": 250,
-      "gambutHa": 0,
-      "totalHa": 14403
+      "hutanHa": 2097,
+      "permukimanHa": 1237,
+      "gambutHa": 206,
+      "totalHa": 3540
     },
     {
       "kabupaten": "Teluk Bintuni",
-      "hutanHa": 251425,
-      "permukimanHa": 5242,
-      "gambutHa": 3225,
-      "totalHa": 259892
+      "hutanHa": 96565,
+      "permukimanHa": 34921,
+      "gambutHa": 17100,
+      "totalHa": 148586
     },
     {
       "kabupaten": "Fakfak",
-      "hutanHa": 10169,
+      "hutanHa": 2578,
       "permukimanHa": 0,
       "gambutHa": 0,
-      "totalHa": 10169
+      "totalHa": 2578
     },
     {
       "kabupaten": "Kaimana",
-      "hutanHa": 76680,
-      "permukimanHa": 1450,
-      "gambutHa": 896,
-      "totalHa": 79026
+      "hutanHa": 27263,
+      "permukimanHa": 12665,
+      "gambutHa": 6250,
+      "totalHa": 46178
     }
   ],
   "total": {
     "kabupaten": "Total",
-    "hutanHa": 355192,
-    "permukimanHa": 7051,
-    "gambutHa": 4121,
-    "totalHa": 366364
+    "hutanHa": 128682,
+    "permukimanHa": 49421,
+    "gambutHa": 23556,
+    "totalHa": 201659
   },
   "lulcBreakdown": {
-    "1": 355192,
-    "2": 9050,
-    "3": 7051,
-    "4": 8374,
-    "5": 3519,
-    "6": 3242,
-    "7": 2297,
-    "8": 1712,
-    "9": 4121
+    "1": 128682,
+    "2": 60933,
+    "3": 49421,
+    "4": 47149,
+    "5": 27063,
+    "6": 25400,
+    "7": 16226,
+    "8": 16128,
+    "9": 23556
   }
 }
