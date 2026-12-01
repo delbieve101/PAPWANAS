@@ -1168,3 +1168,80 @@ html, body, #root {
   padding-top: 4px;
   border-top: 1px solid var(--border-color);
 }
+
+/* Hilangkan kotak focus outline saat mengklik poligon atau layer di peta */
+.leaflet-container :focus,
+.leaflet-interactive:focus,
+svg.leaflet-zoom-animated path:focus {
+  outline: none !important;
+}
+
+/* Penegasan warna tombol Navigasi, Tambah Titik, & Gambar Poligon */
+.draw-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.draw-btn-row .mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 1 !important;
+  background-color: #ffffff;
+  color: #0f172a;
+  border: 1.5px solid #64748b;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+  transition: all 0.15s ease;
+}
+
+.draw-btn-row .mode-btn:hover {
+  background-color: #f1f5f9;
+  border-color: #1e293b;
+}
+
+.draw-btn-row .mode-btn.active {
+  background-color: #dc2626 !important;
+  color: #ffffff !important;
+  border-color: #991b1b !important;
+  box-shadow: 0 2px 5px rgba(220, 38, 38, 0.35);
+}
+
+.draw-btn-row .mode-btn.clear {
+  background-color: #fee2e2;
+  color: #991b1b;
+  border-color: #ef4444;
+  padding: 6px 8px;
+}
+
+.draw-btn-row .mode-btn.clear:hover {
+  background-color: #fecaca;
+}
+
+.theme-night .draw-btn-row .mode-btn {
+  background-color: #1e293b;
+  color: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.theme-night .draw-btn-row .mode-btn:hover {
+  background-color: #334155;
+  border-color: #e2e8f0;
+}
+
+.theme-night .draw-btn-row .mode-btn.clear {
+  background-color: #450a0a;
+  color: #fca5a5;
+  border-color: #f87171;
+}
+
+.leaflet-draw-guide-dash {
+  z-index: 705 !important;
+}

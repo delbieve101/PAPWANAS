@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+window.type = true;
 import 'leaflet-draw';
 import 'leaflet-draw/dist/leaflet.draw.css';
 import * as turf from '@turf/turf';
@@ -25,7 +26,7 @@ const BASEMAPS = {
     attribution: 'Tiles &copy; Esri'
   },
   osm: {
-    name: 'Peta Jalan',
+    name: 'OpenStreetMap',
     url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
     attribution: '&copy; OpenStreetMap'
   }
@@ -323,10 +324,11 @@ const HAZARD_CLASSES = {
   }
 };
 
+// NAMA LAYER PARAMETER
 const PARAMETERS_META = [
   {
     id: 'lulc',
-    name: 'Tutupan Lahan (TL: 0.27)',
+    name: 'Tutupan Lahan',
     file: './data_tutupan_lahan.geojson',
     defaultColor: '#1b5e20',
     scoreItems: [
@@ -339,7 +341,7 @@ const PARAMETERS_META = [
   },
   {
     id: 'peat',
-    name: 'Gambut (0.25)',
+    name: 'Gambut',
     file: './data_gambut.geojson',
     defaultColor: '#6d4c41',
     scoreItems: [
@@ -353,7 +355,7 @@ const PARAMETERS_META = [
   },
   {
     id: 'access',
-    name: 'Jarak Jalan (0.20)',
+    name: 'Jarak Jalan',
     file: './data_jarak_jalan.geojson',
     defaultColor: '#fc8d59',
     scoreItems: [
@@ -373,7 +375,7 @@ const PARAMETERS_META = [
   },
   {
     id: 'rain',
-    name: 'Curah Hujan CHIRPS (0.13)',
+    name: 'Curah Hujan',
     file: './data_curah_hujan.geojson',
     defaultColor: '#91cf60',
     scoreItems: [
@@ -393,7 +395,7 @@ const PARAMETERS_META = [
   },
   {
     id: 'temp',
-    name: 'Suhu Udara ERA5 (0.09)',
+    name: 'Suhu Udara',
     file: './data_suhu_udara.geojson',
     defaultColor: '#f46d43',
     scoreItems: [
@@ -413,7 +415,7 @@ const PARAMETERS_META = [
   },
   {
     id: 'slope',
-    name: 'Lereng (0.06)',
+    name: 'Lereng',
     file: './data_lereng.geojson',
     defaultColor: '#fee08b',
     scoreItems: [
@@ -460,9 +462,19 @@ function extractPhysicalValue(paramId, props) {
 }
 
 function normalizeRawScore(paramId, props) {
+  if (paramId === 'lulc') {
+    const info = resolveLulcInfo(props);
+    return info.score;
+  }
+
   const raw = extractRawAttrValue(props);
   if (raw !== null && !isNaN(raw) && raw >= 1 && raw <= 5) {
     return Math.round(raw);
+  }
+
+  if (paramId === 'peat') {
+    const isGambut = String(props?.layer_revi || '').toLowerCase() === 'gambut';
+    return isGambut ? 5 : 1;
   }
 
   const phys = extractPhysicalValue(paramId, props);
@@ -660,7 +672,7 @@ export default function App() {
   const mapInstanceRef = useRef(null);
   const tileLayerRef = useRef(null);
   const drawnItemsRef = useRef(null);
-  const activePolygonDrawerRef = useRef(null);
+  const polyDrawerRef = useRef(null);
 
   const hazardLayerGroupRef = useRef(null);
   const paramLayerGroupRef = useRef(null);
@@ -724,7 +736,7 @@ export default function App() {
   });
   const [popupParamLegend, setPopupParamLegend] = useState(null);
 
-  // Mode Gambar Titik / Poligon (DEFAULT: 'NONE')
+  // Mode Gambar Titik / Poligon ('NONE' = Navigasi | 'POINT' = Tambah Titik | 'POLYGON' = Gambar Poligon)
   const [drawMode, setDrawMode] = useState('NONE');
   const [spatialAnalysis, setSpatialAnalysis] = useState(null);
 
@@ -735,82 +747,6 @@ export default function App() {
   const handleToggleTheme = () => {
     setThemeMode(prev => (prev === 'day' ? 'night' : 'day'));
   };
-
-  // INISIALISASI PETA + CUSTOM PANES
-  useEffect(() => {
-    if (mapInstanceRef.current) return;
-
-    const map = L.map(mapContainerRef.current, { zoomControl: false }).setView([-1.95, 133.2], 7);
-    tileLayerRef.current = L.tileLayer(BASEMAPS[activeBasemap].url, {
-      attribution: BASEMAPS[activeBasemap].attribution
-    }).addTo(map);
-
-    L.control.zoom({ position: 'bottomright' }).addTo(map);
-
-    map.createPane('hazardPane').style.zIndex = 410;
-    map.createPane('paramPane').style.zIndex = 420;
-    map.createPane('boundaryPane').style.zIndex = 480;
-    map.createPane('hotspotPane').style.zIndex = 650;
-    map.createPane('drawPane').style.zIndex = 750;
-
-    hazardLayerGroupRef.current = L.layerGroup().addTo(map);
-    paramLayerGroupRef.current = L.layerGroup().addTo(map);
-    boundaryLayerGroupRef.current = L.layerGroup().addTo(map);
-    hotspotModelLayerGroupRef.current = L.layerGroup().addTo(map);
-    hotspotValLayerGroupRef.current = L.layerGroup().addTo(map);
-
-    const drawnItems = new L.FeatureGroup([], { pane: 'drawPane' });
-    map.addLayer(drawnItems);
-    drawnItemsRef.current = drawnItems;
-
-    map.on(L.Draw.Event.CREATED, (e) => {
-      drawnItems.clearLayers();
-      e.layer.options.pane = 'drawPane';
-      if (e.layer.setStyle) {
-        e.layer.setStyle({
-          pane: 'drawPane',
-          color: '#ff3131',
-          fillColor: '#ff914d',
-          fillOpacity: 0.35,
-          weight: 2.5
-        });
-      }
-      drawnItems.addLayer(e.layer);
-      if (e.layer.bringToFront) e.layer.bringToFront();
-      analyzeDrawnGeometry(e.layer.toGeoJSON(), 'POLYGON');
-      setDrawMode('NONE');
-      activePolygonDrawerRef.current = null;
-    });
-
-    mapInstanceRef.current = map;
-
-    Promise.allSettled([
-      fetch('./batas_kabupaten.geojson').then(r => r.ok ? r.json() : null),
-      fetch('./kelas_bahaya.geojson').then(r => r.ok ? r.json() : null),
-      fetch('./hotspot.geojson').then(r => r.ok ? r.json() : null),
-      fetch('./hotspot_2026.geojson').then(r => r.ok ? r.json() : null),
-      fetch('./data_tutupan_lahan.geojson').then(r => r.ok ? r.json() : null),
-      fetch('./data_gambut.geojson').then(r => r.ok ? r.json() : null),
-      fetch('./AUC_success_rate_2022_2025.csv').then(r => r.ok ? r.text() : null),
-      fetch('./AUC_prediction_rate_2026.csv').then(r => r.ok ? r.text() : null),
-      fetch('./dampak_kabupaten.json').then(r => r.ok ? r.json() : null)
-    ]).then(([resB, resH, resHs, resHs26, resLulc, resPeat, resCsvSr, resCsvPr, resKabImp]) => {
-      if (resB.value) setBoundaryData(resB.value);
-      if (resH.value) setHazardData(resH.value);
-      if (resHs.value) setHotspotData(resHs.value);
-      if (resHs26.value) setHotspot2026Data(resHs26.value);
-      if (resLulc.value) setParamGeojsons(prev => ({ ...prev, lulc: resLulc.value }));
-      if (resPeat.value) setParamGeojsons(prev => ({ ...prev, peat: resPeat.value }));
-      if (resCsvSr.value) setCsvSuccessRate(parseAucCsvText(resCsvSr.value));
-      if (resCsvPr.value) setCsvPredictionRate(parseAucCsvText(resCsvPr.value));
-      if (resKabImp.value) setKabImpactJson(resKabImp.value);
-    });
-
-    return () => {
-      map.remove();
-      mapInstanceRef.current = null;
-    };
-  }, []);
 
   const processedRoadGeojson = useMemo(() => {
     const rawAccess = paramGeojsons.access;
@@ -913,6 +849,7 @@ export default function App() {
     });
   }, [boundaryData, selectedRegencies]);
 
+  // ANALISIS TITIK & POLIGON
   const analyzeDrawnGeometry = (geomFeature, type) => {
     const areaHa = type === 'POLYGON' ? (turf.area(geomFeature) / 10000) : 0;
     const classBreakdown = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
@@ -921,7 +858,8 @@ export default function App() {
     if (hazardData?.features) {
       if (type === 'POINT') {
         for (const f of hazardData.features) {
-          if (f.geometry && turf.booleanPointInPolygon(geomFeature, f)) {
+          const gType = f.geometry?.type;
+          if ((gType === 'Polygon' || gType === 'MultiPolygon') && turf.booleanPointInPolygon(geomFeature, f)) {
             dominantClass = Number(f.properties?.kelas || 1);
             break;
           }
@@ -929,7 +867,8 @@ export default function App() {
       } else {
         let maxOverlap = 0;
         for (const f of hazardData.features) {
-          if (!f.geometry) continue;
+          const gType = f.geometry?.type;
+          if (gType !== 'Polygon' && gType !== 'MultiPolygon') continue;
           try {
             if (turf.booleanIntersects(geomFeature, f)) {
               const inter = turf.intersect(turf.featureCollection([geomFeature, f]));
@@ -944,7 +883,18 @@ export default function App() {
               }
             }
           } catch {
-            // Skip invalid geometry
+            try {
+              const centerPt = turf.pointOnFeature(f);
+              if (turf.booleanPointInPolygon(centerPt, geomFeature)) {
+                const k = Number(f.properties?.kelas || 1);
+                const approxHa = Number(f.properties?.luas_ha) || (turf.area(f) / 10000);
+                if (classBreakdown[k] !== undefined) classBreakdown[k] += approxHa;
+                if (approxHa > maxOverlap) {
+                  maxOverlap = approxHa;
+                  dominantClass = k;
+                }
+              }
+            } catch { /* skip */ }
           }
         }
       }
@@ -952,12 +902,14 @@ export default function App() {
 
     let hotspotCount = 0;
     if (type === 'POLYGON') {
-      const activeHsList = [
+      const checkList = [
         ...(showHotspotModel ? filteredHotspotsModel : []),
         ...(showHotspotVal ? filteredHotspotsVal : [])
       ];
-      activeHsList.forEach(hs => {
-        if (hs.geometry && turf.booleanPointInPolygon(hs, geomFeature)) hotspotCount++;
+      checkList.forEach(hs => {
+        if (hs.geometry?.type === 'Point' && turf.booleanPointInPolygon(hs, geomFeature)) {
+          hotspotCount++;
+        }
       });
     }
 
@@ -974,75 +926,119 @@ export default function App() {
     setIsRightPanelOpen(true);
   };
 
+  const analyzeFnRef = useRef(analyzeDrawnGeometry);
   useEffect(() => {
-    const container = mapContainerRef.current;
-    if (!container) return;
-    container.style.cursor = drawMode !== 'NONE' ? 'crosshair' : '';
-  }, [drawMode]);
+    analyzeFnRef.current = analyzeDrawnGeometry;
+  });
 
+  // INISIALISASI PETA + CUSTOM PANES
+  useEffect(() => {
+    if (mapInstanceRef.current) return;
+
+    const map = L.map(mapContainerRef.current, { zoomControl: false }).setView([-1.95, 133.2], 7);
+    tileLayerRef.current = L.tileLayer(BASEMAPS[activeBasemap].url, {
+      attribution: BASEMAPS[activeBasemap].attribution
+    }).addTo(map);
+
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+    map.createPane('hazardPane').style.zIndex = 410;
+    map.createPane('paramPane').style.zIndex = 420;
+    map.createPane('boundaryPane').style.zIndex = 480;
+    map.createPane('hotspotPane').style.zIndex = 650;
+    map.createPane('drawPane').style.zIndex = 700; // Layer gambar berada paling atas
+
+    hazardLayerGroupRef.current = L.layerGroup().addTo(map);
+    paramLayerGroupRef.current = L.layerGroup().addTo(map);
+    boundaryLayerGroupRef.current = L.layerGroup().addTo(map);
+    hotspotModelLayerGroupRef.current = L.layerGroup().addTo(map);
+    hotspotValLayerGroupRef.current = L.layerGroup().addTo(map);
+
+    const drawnItems = new L.FeatureGroup([], { pane: 'drawPane' });
+    map.addLayer(drawnItems);
+    drawnItemsRef.current = drawnItems;
+
+    map.on(L.Draw.Event.CREATED, (e) => {
+      drawnItems.clearLayers();
+      drawnItems.addLayer(e.layer);
+      analyzeFnRef.current(e.layer.toGeoJSON(), 'POLYGON');
+      setDrawMode('NONE');
+      polyDrawerRef.current = null;
+    });
+
+    mapInstanceRef.current = map;
+
+    Promise.allSettled([
+      fetch('./batas_kabupaten.geojson').then(r => r.ok ? r.json() : null),
+      fetch('./kelas_bahaya.geojson').then(r => r.ok ? r.json() : null),
+      fetch('./hotspot.geojson').then(r => r.ok ? r.json() : null),
+      fetch('./hotspot_2026.geojson').then(r => r.ok ? r.json() : null),
+      fetch('./data_tutupan_lahan.geojson').then(r => r.ok ? r.json() : null),
+      fetch('./data_gambut.geojson').then(r => r.ok ? r.json() : null),
+      fetch('./AUC_success_rate_2022_2025.csv').then(r => r.ok ? r.text() : null),
+      fetch('./AUC_prediction_rate_2026.csv').then(r => r.ok ? r.text() : null),
+      fetch('./dampak_kabupaten.json').then(r => r.ok ? r.json() : null)
+    ]).then(([resB, resH, resHs, resHs26, resLulc, resPeat, resCsvSr, resCsvPr, resKabImp]) => {
+      if (resB.value) setBoundaryData(resB.value);
+      if (resH.value) setHazardData(resH.value);
+      if (resHs.value) setHotspotData(resHs.value);
+      if (resHs26.value) setHotspot2026Data(resHs26.value);
+      if (resLulc.value) setParamGeojsons(prev => ({ ...prev, lulc: resLulc.value }));
+      if (resPeat.value) setParamGeojsons(prev => ({ ...prev, peat: resPeat.value }));
+      if (resCsvSr.value) setCsvSuccessRate(parseAucCsvText(resCsvSr.value));
+      if (resCsvPr.value) setCsvPredictionRate(parseAucCsvText(resCsvPr.value));
+      if (resKabImp.value) setKabImpactJson(resKabImp.value);
+    });
+
+    return () => {
+      map.remove();
+      mapInstanceRef.current = null;
+    };
+  }, []);
+
+  // KONTROL MODE NAVIGASI / TAMBAH TITIK / GAMBAR POLIGON
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map) return;
 
-    const onMapClick = (e) => {
+    if (drawMode !== 'POLYGON' && polyDrawerRef.current) {
+      try {
+        polyDrawerRef.current.disable();
+      } catch { /* ignore */ }
+      polyDrawerRef.current = null;
+    }
+
+    if (drawMode === 'POLYGON') {
+      const drawer = new L.Draw.Polygon(map, {
+        shapeOptions: {
+          pane: 'drawPane',
+          color: '#ff3131',
+          fillColor: '#ff914d',
+          fillOpacity: 0.45,
+          weight: 3
+        }
+      });
+      polyDrawerRef.current = drawer;
+      drawer.enable();
+    }
+
+    const handlePointClick = (e) => {
       if (drawMode !== 'POINT') return;
-      drawnItemsRef.current?.clearLayers();
+      drawnItemsRef.current.clearLayers();
       const marker = L.circleMarker(e.latlng, {
         pane: 'drawPane',
-        radius: 6,
+        radius: 7,
         color: '#ff3131',
         fillColor: '#ffffff',
         fillOpacity: 1,
-        weight: 2.5
+        weight: 3
       }).addTo(drawnItemsRef.current);
-      marker.bringToFront();
-      analyzeDrawnGeometry(marker.toGeoJSON(), 'POINT');
+      analyzeFnRef.current(marker.toGeoJSON(), 'POINT');
     };
 
-    map.on('click', onMapClick);
-    return () => map.off('click', onMapClick);
-  }, [drawMode, hazardData, filteredHotspotsModel, filteredHotspotsVal, showHotspotModel, showHotspotVal]);
-
-  const stopDrawModes = () => {
-    if (activePolygonDrawerRef.current) {
-      activePolygonDrawerRef.current.disable();
-      activePolygonDrawerRef.current = null;
-    }
-    setDrawMode('NONE');
-  };
-
-  const togglePointDraw = () => {
-    if (drawMode === 'POINT') {
-      stopDrawModes();
-    } else {
-      if (activePolygonDrawerRef.current) {
-        activePolygonDrawerRef.current.disable();
-        activePolygonDrawerRef.current = null;
-      }
-      setDrawMode('POINT');
-    }
-  };
-
-  const togglePolygonDraw = () => {
-    if (drawMode === 'POLYGON') {
-      stopDrawModes();
-    } else {
-      setDrawMode('POLYGON');
-      if (mapInstanceRef.current) {
-        const drawer = new L.Draw.Polygon(mapInstanceRef.current, {
-          shapeOptions: {
-            pane: 'drawPane',
-            color: '#ff3131',
-            fillColor: '#ff914d',
-            fillOpacity: 0.35,
-            weight: 2.5
-          }
-        });
-        activePolygonDrawerRef.current = drawer;
-        drawer.enable();
-      }
-    }
-  };
+    map.on('click', handlePointClick);
+    return () => map.off('click', handlePointClick);
+  }, [drawMode]);
 
   const handleToggleParameter = (paramObj) => {
     const willShow = !activeParams[paramObj.id];
@@ -1744,45 +1740,96 @@ export default function App() {
             <>
               {/* ALAT INSPEKSI PAPARAN LOKAL */}
               <div className="inspect-box top-inspect-box">
-                <div className="inspect-title-row">
-                  <div className="inspect-title"><Crosshair size={12} /> Inspeksi Titik / Poligon Zona Bahaya</div>
-                  <span className={`mode-status-pill ${drawMode !== 'NONE' ? 'active' : ''}`}>
-                    {drawMode === 'POINT' ? 'Mode Titik Aktif' : drawMode === 'POLYGON' ? 'Mode Poligon Aktif' : 'Mode Navigasi'}
-                  </span>
-                </div>
+                <div className="inspect-title"><Crosshair size={12} /> Inspeksi Titik / Poligon Zona Bahaya</div>
+                <div className="draw-btn-row" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '6px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setDrawMode('NONE')}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      padding: '6px 10px',
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      borderRadius: '6px',
+                      cursor: 'pointer',
+                      backgroundColor: drawMode === 'NONE' ? '#2563eb' : '#f8fafc',
+                      color: drawMode === 'NONE' ? '#ffffff' : '#0f172a',
+                      border: drawMode === 'NONE' ? '1.5px solid #1d4ed8' : '1.5px solid #475569',
+                      boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
+                    }}
+                  >
+                    <Hand size={12} color={drawMode === 'NONE' ? '#ffffff' : '#0f172a'} />
+                    <span>Navigasi</span>
+                  </button>
 
-                <div className="draw-btn-row">
                   <button
-                    className={`mode-btn ${drawMode === 'NONE' ? 'active' : ''}`}
-                    onClick={stopDrawModes}
-                    title="Mode Navigasi Peta Normal (Klik basemap tidak menambah titik)"
+                    type="button"
+                    onClick={() => setDrawMode(prev => (prev === 'POINT' ? 'NONE' : 'POINT'))}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      padding: '6px 10px',
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      borderRadius: '6px',
+                      cursor: 'pointer',
+                      backgroundColor: drawMode === 'POINT' ? '#dc2626' : '#f8fafc',
+                      color: drawMode === 'POINT' ? '#ffffff' : '#0f172a',
+                      border: drawMode === 'POINT' ? '1.5px solid #991b1b' : '1.5px solid #475569',
+                      boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
+                    }}
                   >
-                    <Hand size={11} /> Navigasi
+                    <Crosshair size={12} color={drawMode === 'POINT' ? '#ffffff' : '#dc2626'} />
+                    <span>{drawMode === 'POINT' ? 'Batal Titik' : 'Tambah Titik'}</span>
                   </button>
+
                   <button
-                    className={`mode-btn ${drawMode === 'POINT' ? 'active' : ''}`}
-                    onClick={togglePointDraw}
-                    title="Aktifkan mode tambah titik pada peta"
+                    type="button"
+                    onClick={() => setDrawMode(prev => (prev === 'POLYGON' ? 'NONE' : 'POLYGON'))}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      padding: '6px 10px',
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      borderRadius: '6px',
+                      cursor: 'pointer',
+                      backgroundColor: drawMode === 'POLYGON' ? '#dc2626' : '#f8fafc',
+                      color: drawMode === 'POLYGON' ? '#ffffff' : '#0f172a',
+                      border: drawMode === 'POLYGON' ? '1.5px solid #991b1b' : '1.5px solid #475569',
+                      boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
+                    }}
                   >
-                    <Crosshair size={11} /> {drawMode === 'POINT' ? 'Batal Titik' : 'Tambah Titik'}
+                    <Pentagon size={12} color={drawMode === 'POLYGON' ? '#ffffff' : '#ea580c'} />
+                    <span>{drawMode === 'POLYGON' ? 'Batal Poligon' : 'Gambar Poligon'}</span>
                   </button>
+
                   <button
-                    className={`mode-btn ${drawMode === 'POLYGON' ? 'active' : ''}`}
-                    onClick={togglePolygonDraw}
-                    title="Aktifkan mode gambar poligon pada peta"
-                  >
-                    <Pentagon size={11} /> {drawMode === 'POLYGON' ? 'Batal Poligon' : 'Gambar Poligon'}
-                  </button>
-                  <button
-                    className="mode-btn clear"
+                    type="button"
                     onClick={() => {
-                      stopDrawModes();
+                      setDrawMode('NONE');
                       drawnItemsRef.current?.clearLayers();
                       setSpatialAnalysis(null);
                     }}
-                    title="Hapus Titik/Poligon & Reset"
+                    title="Hapus Gambar"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: '6px 8px',
+                      borderRadius: '6px',
+                      cursor: 'pointer',
+                      backgroundColor: '#fee2e2',
+                      color: '#991b1b',
+                      border: '1.5px solid #dc2626',
+                      boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
+                    }}
                   >
-                    <Trash2 size={11} />
+                    <Trash2 size={12} color="#991b1b" />
                   </button>
                 </div>
 
@@ -1793,7 +1840,7 @@ export default function App() {
                     ) : (
                       <>
                         <p>Luas Poligon dalam Zona Bahaya: <b>{Number(spatialAnalysis.areaHa).toLocaleString()} ha</b></p>
-                        <p>Jumlah Hotspot di Poligon: <b>{spatialAnalysis.hotspotCount} titik</b></p>
+                        <p>Jumlah Hotspot di Poligon: <b>{spatialAnalysis.hotspotCount.toLocaleString()} titik</b></p>
                       </>
                     )}
                     <p>
@@ -1804,10 +1851,10 @@ export default function App() {
                 ) : (
                   <p className="inspect-hint">
                     {drawMode === 'POINT'
-                      ? 'Mode Titik aktif: klik lokasi pada peta untuk memeriksa kelas bahaya.'
+                      ? 'Klik lokasi mana saja pada peta untuk menempatkan titik inspeksi.'
                       : drawMode === 'POLYGON'
-                        ? 'Mode Poligon aktif: klik titik-titik sudut area kajian di peta (klik titik awal untuk menutup).'
-                        : 'Klik tombol "Tambah Titik" atau "Gambar Poligon" untuk memeriksa potensi paparan lokasi.'}
+                        ? 'Klik beberapa titik sudut pada peta, lalu klik kembali titik pertama untuk menutup poligon.'
+                        : 'Mode Navigasi aktif. Pilih "Tambah Titik" atau "Gambar Poligon" untuk mengevaluasi potensi paparan area lokal.'}
                   </p>
                 )}
               </div>
