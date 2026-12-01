@@ -295,31 +295,31 @@ const HAZARD_CLASSES = {
     label: '5 - Sangat Tinggi (4,21-5,00)',
     short: 'Sangat Tinggi',
     color: '#d73027',
-    impact: 'Risiko penyalaan api ekstrem, pembakaran gambut bawah permukaan yang sulit dipadamkan, serta gangguan langsung ke permukiman dan jaringan jalan.'
+    impact: 'Potensi paparan penyalaan api ekstrem pada gambut bawah permukaan serta risiko paparan asap dan kebakaran di zona permukiman dan jaringan jalan.'
   },
   4: {
     label: '4 - Tinggi (3,41-4,20)',
     short: 'Tinggi',
     color: '#fc8d59',
-    impact: 'Potensi penjalaran api cepat pada semak belukar, lahan terbuka, dan koridor dekat jalan; berisiko mengganggu jarak pandang transportasi darat/laut.'
+    impact: 'Potensi paparan penjalaran api cepat pada semak belukar, lahan terbuka, dan koridor dekat jalan; berpotensi menurunkan jarak pandang transportasi.'
   },
   3: {
     label: '3 - Sedang (2,61-3,40)',
     short: 'Sedang',
     color: '#fee08b',
-    impact: 'Kerentanan moderat saat anomali kemarau (El Niño); berpotensi merusak lahan pertanian/perkebunan warga jika terjadi pembukaan lahan dengan api.'
+    impact: 'Potensi paparan moderat saat anomali kemarau (El Niño) pada zona pertanian/perkebunan warga apabila terjadi aktivitas pembukaan lahan dengan api.'
   },
   2: {
     label: '2 - Rendah (1,81-2,60)',
     short: 'Rendah',
     color: '#91cf60',
-    impact: 'Kelembapan tajuk dan curah hujan relatif menjaga stabilitas ekosistem; risiko kebakaran terbatas pada titik aktivitas manusia.'
+    impact: 'Kelembapan tajuk dan curah hujan relatif menjaga stabilitas ekosistem; potensi paparan terbatas pada koridor aktivitas manusia.'
   },
   1: {
     label: '1 - Sangat Rendah (1,00-1,80)',
     short: 'Sangat Rendah',
     color: '#1a9850',
-    impact: 'Ekosistem hutan primer basah / badan air terjaga dengan tingkat kerentanan api minimal.'
+    impact: 'Ekosistem hutan primer basah / badan air terjaga dengan tingkat potensi paparan api minimal.'
   }
 };
 
@@ -330,10 +330,10 @@ const PARAMETERS_META = [
     file: './data_tutupan_lahan.geojson',
     defaultColor: '#1b5e20',
     scoreItems: [
-      { score: 5, color: '#d73027', label: 'Skor 5 - Lahan Gambut / Terbuka (9)' },
-      { score: 3, color: '#fee08b', label: 'Skor 3 - Mangrove, Sawit & Sawah (2, 7, 8)' },
-      { score: 2, color: '#91cf60', label: 'Skor 2 - Formasi Hutan (1)' },
-      { score: 1, color: '#1a9850', label: 'Skor 1 - Pemukiman & Badan Air (3, 4, 5, 6)' }
+      { score: 5, color: '#d73027', label: 'Skor 5 - Sangat Rawan (Gambut / Lahan Terbuka)' },
+      { score: 3, color: '#fee08b', label: 'Skor 3 - Cukup Rawan (Mangrove, Sawit, Sawah)' },
+      { score: 2, color: '#91cf60', label: 'Skor 2 - Kurang Rawan (Formasi Hutan)' },
+      { score: 1, color: '#1a9850', label: 'Skor 1 - Tidak Rawan (Permukiman, Sungai, Danau, Laut)' }
     ],
     valueItems: LULC_CLASSES_9.map(c => ({ color: c.color, label: c.name }))
   },
@@ -343,12 +343,12 @@ const PARAMETERS_META = [
     file: './data_gambut.geojson',
     defaultColor: '#6d4c41',
     scoreItems: [
-      { score: 5, color: '#d73027', label: 'Skor 5 - Gambut (Sangat Rawan)' },
-      { score: 1, color: '#1a9850', label: 'Skor 1 - Bukan Gambut (Tidak Rawan)' }
+      { score: 5, color: '#d73027', label: 'Skor 5 - Sangat Rawan (Lahan Gambut)' },
+      { score: 1, color: '#1a9850', label: 'Skor 1 - Tidak Rawan (Bukan Gambut)' }
     ],
     valueItems: [
-      { color: '#6d4c41', label: 'Gambut' },
-      { color: '#e0f2f1', label: 'Non-Gambut' }
+      { color: '#5d4037', label: 'Lahan Gambut (Tanah Organik / KHG)' },
+      { color: '#d7ccc8', label: 'Non-Gambut (Tanah Mineral)' }
     ]
   },
   {
@@ -357,18 +357,18 @@ const PARAMETERS_META = [
     file: './data_jarak_jalan.geojson',
     defaultColor: '#fc8d59',
     scoreItems: [
-      { score: 5, color: '#d73027', label: 'Skor 5 - Sangat Tinggi (0 - 500 m)' },
-      { score: 4, color: '#fc8d59', label: 'Skor 4 - Tinggi (500 - 1.000 m)' },
-      { score: 3, color: '#fee08b', label: 'Skor 3 - Sedang (1 - 2 km)' },
-      { score: 2, color: '#91cf60', label: 'Skor 2 - Rendah (2 - 5 km)' },
-      { score: 1, color: '#1a9850', label: 'Skor 1 - Sangat Rendah (> 5 km)' }
+      { score: 5, color: '#d73027', label: 'Skor 5 - Sangat Rawan (0 – 500 m)' },
+      { score: 4, color: '#fc8d59', label: 'Skor 4 - Rawan (500 – 1.000 m)' },
+      { score: 3, color: '#fee08b', label: 'Skor 3 - Cukup Rawan (1.000 – 2.000 m)' },
+      { score: 2, color: '#91cf60', label: 'Skor 2 - Kurang Rawan (2.000 – 5.000 m)' },
+      { score: 1, color: '#1a9850', label: 'Skor 1 - Tidak Rawan (> 5.000 m)' }
     ],
     valueItems: [
-      { color: '#d73027', label: '0 – 500 m (Sangat Dekat)' },
-      { color: '#fc8d59', label: '500 – 1.000 m' },
-      { color: '#fee08b', label: '1 – 2 km (1.000 – 2.000 m)' },
-      { color: '#91cf60', label: '2 – 5 km (2.000 – 5.000 m)' },
-      { color: '#1a9850', label: '> 5 km (> 5.000 m)' }
+      { color: '#7f2704', label: '0 – 500 m dari Jaringan Jalan' },
+      { color: '#d94801', label: '500 – 1.000 m dari Jaringan Jalan' },
+      { color: '#f16913', label: '1 – 2 km dari Jaringan Jalan' },
+      { color: '#fdae6b', label: '2 – 5 km dari Jaringan Jalan' },
+      { color: '#fee6ce', label: '> 5 km dari Jaringan Jalan' }
     ]
   },
   {
@@ -377,18 +377,18 @@ const PARAMETERS_META = [
     file: './data_curah_hujan.geojson',
     defaultColor: '#91cf60',
     scoreItems: [
-      { score: 5, color: '#d73027', label: 'Skor 5 - Sangat Rawan (0 - 3,5 mm/hari)' },
-      { score: 4, color: '#fc8d59', label: 'Skor 4 - Rawan (3,5 - 7 mm/hari)' },
-      { score: 3, color: '#fee08b', label: 'Skor 3 - Sedang (7 - 10,5 mm/hari)' },
-      { score: 2, color: '#91cf60', label: 'Skor 2 - Kurang Rawan (10,5 - 14 mm/hari)' },
-      { score: 1, color: '#1a9850', label: 'Skor 1 - Tidak Rawan (14 - 18 mm/hari)' }
+      { score: 5, color: '#d73027', label: 'Skor 5 - Sangat Rawan (0 – 3,5 mm/hari)' },
+      { score: 4, color: '#fc8d59', label: 'Skor 4 - Rawan (3,5 – 7,0 mm/hari)' },
+      { score: 3, color: '#fee08b', label: 'Skor 3 - Cukup Rawan (7,0 – 10,5 mm/hari)' },
+      { score: 2, color: '#91cf60', label: 'Skor 2 - Kurang Rawan (10,5 – 14,0 mm/hari)' },
+      { score: 1, color: '#1a9850', label: 'Skor 1 - Tidak Rawan (14,0 – 18,0 mm/hari)' }
     ],
     valueItems: [
-      { color: '#d73027', label: '0 – 3,5 mm/hari (Sangat Kering)' },
-      { color: '#fc8d59', label: '3,5 – 7,0 mm/hari' },
-      { color: '#fee08b', label: '7,0 – 10,5 mm/hari' },
-      { color: '#91cf60', label: '10,5 – 14,0 mm/hari' },
-      { color: '#1a9850', label: '14,0 – 18,0 mm/hari (Basah)' }
+      { color: '#8c510a', label: '0 – 3,5 mm/hari (Sangat Kering)' },
+      { color: '#d8b365', label: '3,5 – 7,0 mm/hari (Kering)' },
+      { color: '#f6e8c3', label: '7,0 – 10,5 mm/hari (Menengah)' },
+      { color: '#5ab4ac', label: '10,5 – 14,0 mm/hari (Basah)' },
+      { color: '#01665e', label: '14,0 – 18,0 mm/hari (Sangat Basah)' }
     ]
   },
   {
@@ -397,18 +397,18 @@ const PARAMETERS_META = [
     file: './data_suhu_udara.geojson',
     defaultColor: '#f46d43',
     scoreItems: [
-      { score: 5, color: '#d73027', label: 'Skor 5 - Sangat Rawan (25 - 35 °C)' },
-      { score: 4, color: '#fc8d59', label: 'Skor 4 - Rawan (22,8 - 25 °C)' },
-      { score: 3, color: '#fee08b', label: 'Skor 3 - Sedang (20,6 - 22,8 °C)' },
-      { score: 2, color: '#91cf60', label: 'Skor 2 - Kurang Rawan (18,4 - 20,6 °C)' },
-      { score: 1, color: '#1a9850', label: 'Skor 1 - Tidak Rawan (0 - 18,4 °C)' }
+      { score: 5, color: '#d73027', label: 'Skor 5 - Sangat Rawan (25,0 – 35,0 °C)' },
+      { score: 4, color: '#fc8d59', label: 'Skor 4 - Rawan (22,8 – 25,0 °C)' },
+      { score: 3, color: '#fee08b', label: 'Skor 3 - Cukup Rawan (20,6 – 22,8 °C)' },
+      { score: 2, color: '#91cf60', label: 'Skor 2 - Kurang Rawan (18,4 – 20,6 °C)' },
+      { score: 1, color: '#1a9850', label: 'Skor 1 - Tidak Rawan (< 18,4 °C)' }
     ],
     valueItems: [
       { color: '#a50026', label: '25,0 – 35,0 °C (Sangat Panas)' },
       { color: '#f46d43', label: '22,8 – 25,0 °C (Panas)' },
-      { color: '#fee08b', label: '20,6 – 22,8 °C (Menengah)' },
+      { color: '#fee08b', label: '20,6 – 22,8 °C (Hangat)' },
       { color: '#74add1', label: '18,4 – 20,6 °C (Sejuk)' },
-      { color: '#313695', label: '0 – 18,4 °C (Sangat Sejuk)' }
+      { color: '#313695', label: '< 18,4 °C (Dingin / Pegunungan)' }
     ]
   },
   {
@@ -417,18 +417,18 @@ const PARAMETERS_META = [
     file: './data_lereng.geojson',
     defaultColor: '#fee08b',
     scoreItems: [
-      { score: 5, color: '#d73027', label: 'Skor 5 - Sangat Landai (0 - 8 %)' },
-      { score: 4, color: '#fc8d59', label: 'Skor 4 - Landai (8 - 15 %)' },
-      { score: 3, color: '#fee08b', label: 'Skor 3 - Sedang (15 - 25 %)' },
-      { score: 2, color: '#91cf60', label: 'Skor 2 - Curam (25 - 45 %)' },
-      { score: 1, color: '#1a9850', label: 'Skor 1 - Sangat Curam (> 45 %)' }
+      { score: 5, color: '#d73027', label: 'Skor 5 - Sangat Rawan (0 – 8 %)' },
+      { score: 4, color: '#fc8d59', label: 'Skor 4 - Rawan (8 – 15 %)' },
+      { score: 3, color: '#fee08b', label: 'Skor 3 - Cukup Rawan (15 – 25 %)' },
+      { score: 2, color: '#91cf60', label: 'Skor 2 - Kurang Rawan (25 – 45 %)' },
+      { score: 1, color: '#1a9850', label: 'Skor 1 - Tidak Rawan (> 45 %)' }
     ],
     valueItems: [
-      { color: '#d73027', label: '0 – 8 % (Sangat Landai)' },
-      { color: '#fc8d59', label: '8 – 15 % (Landai)' },
-      { color: '#fee08b', label: '15 – 25 % (Sedang)' },
-      { color: '#91cf60', label: '25 – 45 % (Curam)' },
-      { color: '#1a9850', label: '> 45 % (Sangat Curam)' }
+      { color: '#006837', label: '0 – 8 % (Datar / Sangat Landai)' },
+      { color: '#78c679', label: '8 – 15 % (Landai)' },
+      { color: '#ffffcc', label: '15 – 25 % (Agak Curam)' },
+      { color: '#fd8d3c', label: '25 – 45 % (Curam)' },
+      { color: '#bd0026', label: '> 45 % (Sangat Curam / Terjal)' }
     ]
   }
 ];
@@ -442,49 +442,123 @@ function getScoreColor(s) {
   return '#1a9850';
 }
 
+function extractPhysicalValue(paramId, props) {
+  if (!props) return null;
+  if (paramId === 'temp') {
+    const v = props.suhu_mean ?? props.SUHU_MEAN ?? props.suhu ?? props.temp_mean;
+    return v !== undefined && v !== null ? Number(v) : null;
+  }
+  if (paramId === 'rain') {
+    const v = props.ch_mean ?? props.CH_MEAN ?? props.curah_mean ?? props.rain_mean;
+    return v !== undefined && v !== null ? Number(v) : null;
+  }
+  if (paramId === 'slope') {
+    const v = props.slope_mean ?? props.SLOPE_MEAN ?? props.lereng_mean;
+    return v !== undefined && v !== null ? Number(v) : null;
+  }
+  return null;
+}
+
+function normalizeRawScore(paramId, props) {
+  const raw = extractRawAttrValue(props);
+  if (raw !== null && !isNaN(raw) && raw >= 1 && raw <= 5) {
+    return Math.round(raw);
+  }
+
+  const phys = extractPhysicalValue(paramId, props);
+  if (phys !== null && !isNaN(phys)) {
+    if (paramId === 'temp') {
+      if (phys >= 25.0) return 5;
+      if (phys >= 22.8) return 4;
+      if (phys >= 20.6) return 3;
+      if (phys >= 18.4) return 2;
+      return 1;
+    }
+    if (paramId === 'rain') {
+      if (phys <= 3.5) return 5;
+      if (phys <= 7.0) return 4;
+      if (phys <= 10.5) return 3;
+      if (phys <= 14.0) return 2;
+      return 1;
+    }
+    if (paramId === 'slope') {
+      if (phys <= 8) return 5;
+      if (phys <= 15) return 4;
+      if (phys <= 25) return 3;
+      if (phys <= 45) return 2;
+      return 1;
+    }
+  }
+
+  if (paramId === 'access' && raw !== null && !isNaN(raw)) {
+    if (raw <= 500) return 5;
+    if (raw <= 1000) return 4;
+    if (raw <= 2000) return 3;
+    if (raw <= 5000) return 2;
+    return 1;
+  }
+  return 1;
+}
+
 function getParameterFeatureStyle(paramId, feature, defaultColor, opacityVal, viewMode = 'nilai') {
   const props = feature?.properties || {};
-  const rawVal = extractRawAttrValue(props) ?? 1;
+  const score = normalizeRawScore(paramId, props);
 
-  if (paramId === 'lulc') {
-    const info = resolveLulcInfo(props);
-    if (viewMode === 'skor') {
+  if (viewMode === 'skor') {
+    if (paramId === 'lulc') {
+      const info = resolveLulcInfo(props);
       const c = getLulcScoreColor(info.score);
       return { color: c, fillColor: c, weight: 0.25, fillOpacity: opacityVal };
     }
+    if (paramId === 'peat') {
+      const isGambut = score >= 4 || String(props.layer_revi || '').toLowerCase() === 'gambut';
+      const c = isGambut ? '#d73027' : '#1a9850';
+      return { color: c, fillColor: c, weight: 0.3, fillOpacity: opacityVal };
+    }
+    const c = getScoreColor(score);
+    return { color: c, fillColor: c, weight: 0.25, fillOpacity: opacityVal };
+  }
+
+  if (paramId === 'lulc') {
+    const info = resolveLulcInfo(props);
     return { color: info.color, fillColor: info.color, weight: 0.25, fillOpacity: opacityVal };
   }
 
   if (paramId === 'peat') {
-    const isGambut = rawVal >= 4 || String(props.layer_revi || '').toLowerCase() === 'gambut';
-    if (viewMode === 'skor') {
-      const c = isGambut ? '#d73027' : '#1a9850';
-      return { color: c, fillColor: c, weight: 0.3, fillOpacity: opacityVal };
-    }
+    const isGambut = score >= 4 || String(props.layer_revi || '').toLowerCase() === 'gambut';
     return {
-      color: isGambut ? '#4e342e' : '#b2dfdb',
-      fillColor: isGambut ? '#6d4c41' : '#e0f2f1',
+      color: isGambut ? '#4e342e' : '#bcaaa4',
+      fillColor: isGambut ? '#5d4037' : '#d7ccc8',
       weight: 0.3,
       fillOpacity: opacityVal
     };
   }
 
   if (paramId === 'access') {
-    const c = getScoreColor(rawVal);
+    const roadValueColors = { 5: '#7f2704', 4: '#d94801', 3: '#f16913', 2: '#fdae6b', 1: '#fee6ce' };
+    const c = roadValueColors[score] || '#fee6ce';
     return { color: c, fillColor: c, weight: 0.2, fillOpacity: opacityVal };
   }
 
-  if (paramId === 'temp') {
-    if (viewMode === 'skor') {
-      const c = getScoreColor(rawVal);
-      return { color: c, fillColor: c, weight: 0.25, fillOpacity: opacityVal };
-    }
-    const tempByClass = { 5: '#a50026', 4: '#f46d43', 3: '#fee08b', 2: '#74add1', 1: '#313695' };
-    const c = tempByClass[rawVal] || '#313695';
+  if (paramId === 'rain') {
+    const rainValueColors = { 5: '#8c510a', 4: '#d8b365', 3: '#f6e8c3', 2: '#5ab4ac', 1: '#01665e' };
+    const c = rainValueColors[score] || '#01665e';
     return { color: c, fillColor: c, weight: 0.25, fillOpacity: opacityVal };
   }
 
-  const c = getScoreColor(rawVal);
+  if (paramId === 'temp') {
+    const tempValueColors = { 5: '#a50026', 4: '#f46d43', 3: '#fee08b', 2: '#74add1', 1: '#313695' };
+    const c = tempValueColors[score] || '#313695';
+    return { color: c, fillColor: c, weight: 0.25, fillOpacity: opacityVal };
+  }
+
+  if (paramId === 'slope') {
+    const slopeValueColors = { 5: '#006837', 4: '#78c679', 3: '#ffffcc', 2: '#fd8d3c', 1: '#bd0026' };
+    const c = slopeValueColors[score] || '#006837';
+    return { color: c, fillColor: c, weight: 0.25, fillOpacity: opacityVal };
+  }
+
+  const c = getScoreColor(score);
   return { color: c, fillColor: c, weight: 0.25, fillOpacity: opacityVal };
 }
 
@@ -1048,19 +1122,39 @@ export default function App() {
           ),
           onEachFeature: (feature, layer) => {
             const props = feature.properties || {};
-            const rawVal = extractRawAttrValue(props) ?? '-';
+            const score = normalizeRawScore(p.id, props);
+            const physVal = extractPhysicalValue(p.id, props);
+            const scoreMeta = p.scoreItems.find(it => it.score === score);
+            const valueMeta = p.valueItems[5 - score];
+
             if (p.id === 'peat') {
-              const isGambut = Number(rawVal) >= 4 || String(props.layer_revi || '').toLowerCase() === 'gambut';
-              layer.bindTooltip(`Lahan Gambut: ${isGambut ? 'Gambut (Skor 5)' : 'Non-Gambut (Skor 1)'}`, { sticky: true });
+              const isGambut = score >= 4 || String(props.layer_revi || '').toLowerCase() === 'gambut';
+              layer.bindTooltip(
+                mode === 'skor'
+                  ? `Gambut: ${isGambut ? 'Skor 5 - Sangat Rawan' : 'Skor 1 - Tidak Rawan'}`
+                  : `Jenis Tanah: ${isGambut ? 'Lahan Gambut (KHG)' : 'Non-Gambut (Mineral)'}`,
+                { sticky: true }
+              );
             } else if (p.id === 'lulc') {
               const info = resolveLulcInfo(props);
-              layer.bindTooltip(`Tutupan Lahan: ${info.name} | ${info.scoreLabel}`, { sticky: true });
-            } else if (p.id === 'access') {
-              const skor = props.skor ?? rawVal;
-              const lbl = props.nilai_label ?? '';
-              layer.bindTooltip(`Jarak Jalan: ${lbl} | Skor: ${skor}`, { sticky: true });
+              layer.bindTooltip(
+                mode === 'skor'
+                  ? `Tutupan Lahan: ${info.scoreLabel}`
+                  : `Tutupan Lahan: ${info.name}`,
+                { sticky: true }
+              );
+            } else if (mode === 'skor') {
+              layer.bindTooltip(
+                `${p.name}: ${scoreMeta ? scoreMeta.label : `Skor ${score}`}`,
+                { sticky: true }
+              );
             } else {
-              layer.bindTooltip(`${p.name} | Kelas/Skor: ${rawVal}`, { sticky: true });
+              const unit = p.id === 'temp' ? '°C' : p.id === 'rain' ? 'mm/hari' : p.id === 'slope' ? '%' : '';
+              const exactText = physVal !== null && !isNaN(physVal) ? ` (${physVal.toFixed(2)} ${unit})` : '';
+              layer.bindTooltip(
+                `${p.name}: ${valueMeta ? valueMeta.label : `Kelas ${score}`}${exactText}`,
+                { sticky: true }
+              );
             }
           }
         }).addTo(paramLayerGroupRef.current);
@@ -1136,7 +1230,7 @@ export default function App() {
     activeParams, paramViewModes, paramGeojsons, processedRoadGeojson, paramOpacities, themeMode
   ]);
 
-  // KALKULASI LUAS PER KELAS, PAPARAN PER KABUPATEN, DAN 9 TUTUPAN LAHAN ZONA RAWAN (100% KONSISTEN)
+  // KALKULASI LUAS PER KELAS, PAPARAN PER KABUPATEN, DAN 9 TUTUPAN LAHAN ZONA RAWAN
   const dashboardStats = useMemo(() => {
     const areaByClass = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
     const hsByClass = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
@@ -1206,7 +1300,6 @@ export default function App() {
       }), regencyExposureTotal);
 
       Object.assign(lulcTotalsByCode, kabImpactJson.lulcBreakdown);
-      // Pastikan kelas 1, 3, 9 pada list tutupan lahan 100% identik dengan baris Total tabel
       lulcTotalsByCode[1] = regencyExposureTotal.hutanHa;
       lulcTotalsByCode[3] = regencyExposureTotal.permukimanHa;
       lulcTotalsByCode[9] = regencyExposureTotal.gambutHa;
@@ -1368,7 +1461,7 @@ export default function App() {
   };
 
   const handleDownloadCsv = () => {
-    const rows = ['kabupaten,hutan_ha,permukiman_ha,gambut_ha,total_ha'];
+    const rows = ['kabupaten,luas_hutan_terpapar_bahaya_ha,luas_permukiman_zona_bahaya_ha,luas_gambut_terpapar_bahaya_ha,total_paparan_ha'];
     dashboardStats.regencyExposureRows.forEach(r => {
       rows.push(`"${r.kabupaten}",${r.hutanHa},${r.permukimanHa},${r.gambutHa},${r.totalHa}`);
     });
@@ -1378,7 +1471,7 @@ export default function App() {
     const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = 'paparan_tutupan_lahan_per_kabupaten_papua_barat.csv';
+    link.download = 'potensi_paparan_zona_bahaya_per_kabupaten_papua_barat.csv';
     link.click();
   };
 
@@ -1640,7 +1733,7 @@ export default function App() {
           <div className="stat-header-row">
             <div className="stat-header">
               <BarChart3 size={14} />
-              <span>ANALISIS DAMPAK & VALIDASI</span>
+              <span>POTENSI PAPARAN & VALIDASI</span>
             </div>
             <button className="toggle-right-btn" onClick={() => setIsRightPanelOpen(!isRightPanelOpen)}>
               {isRightPanelOpen ? 'Tutup' : 'Buka'}
@@ -1649,10 +1742,10 @@ export default function App() {
 
           {isRightPanelOpen && (
             <>
-              {/* ALAT INSPEKSI DAMPAK LOKAL */}
+              {/* ALAT INSPEKSI PAPARAN LOKAL */}
               <div className="inspect-box top-inspect-box">
                 <div className="inspect-title-row">
-                  <div className="inspect-title"><Crosshair size={12} /> Inspeksi Titik / Poligon Area Kajian</div>
+                  <div className="inspect-title"><Crosshair size={12} /> Inspeksi Titik / Poligon Zona Bahaya</div>
                   <span className={`mode-status-pill ${drawMode !== 'NONE' ? 'active' : ''}`}>
                     {drawMode === 'POINT' ? 'Mode Titik Aktif' : drawMode === 'POLYGON' ? 'Mode Poligon Aktif' : 'Mode Navigasi'}
                   </span>
@@ -1699,14 +1792,14 @@ export default function App() {
                       <p>Koordinat Titik: <b>{spatialAnalysis.coords}</b></p>
                     ) : (
                       <>
-                        <p>Luas Poligon Terdampak: <b>{Number(spatialAnalysis.areaHa).toLocaleString()} ha</b></p>
+                        <p>Luas Poligon dalam Zona Bahaya: <b>{Number(spatialAnalysis.areaHa).toLocaleString()} ha</b></p>
                         <p>Jumlah Hotspot di Poligon: <b>{spatialAnalysis.hotspotCount} titik</b></p>
                       </>
                     )}
                     <p>
                       Kelas Bahaya Dominan: <b>{spatialAnalysis.dominantClass ? `Kelas ${spatialAnalysis.dominantClass} (${HAZARD_CLASSES[spatialAnalysis.dominantClass].short})` : 'Di luar zona daratan'}</b>
                     </p>
-                    <p className="impact-detail"><b>Evaluasi Dampak Lokal:</b> {spatialAnalysis.impactText}</p>
+                    <p className="impact-detail"><b>Evaluasi Potensi Paparan Lokal:</b> {spatialAnalysis.impactText}</p>
                   </div>
                 ) : (
                   <p className="inspect-hint">
@@ -1714,7 +1807,7 @@ export default function App() {
                       ? 'Mode Titik aktif: klik lokasi pada peta untuk memeriksa kelas bahaya.'
                       : drawMode === 'POLYGON'
                         ? 'Mode Poligon aktif: klik titik-titik sudut area kajian di peta (klik titik awal untuk menutup).'
-                        : 'Klik tombol "Tambah Titik" atau "Gambar Poligon" untuk mulai inspeksi lokasi.'}
+                        : 'Klik tombol "Tambah Titik" atau "Gambar Poligon" untuk memeriksa potensi paparan lokasi.'}
                   </p>
                 )}
               </div>
@@ -1725,7 +1818,7 @@ export default function App() {
                   className={`right-tab-btn ${rightTab === 'impact' ? 'active' : ''}`}
                   onClick={() => setRightTab('impact')}
                 >
-                  <ShieldAlert size={12} /> Panel Analisis Dampak
+                  <ShieldAlert size={12} /> Potensi Paparan (Exposure)
                 </button>
                 <button
                   className={`right-tab-btn ${rightTab === 'validation' ? 'active' : ''}`}
@@ -1735,7 +1828,7 @@ export default function App() {
                 </button>
               </div>
 
-              {/* TAB 1: PANEL ANALISIS DAMPAK KARHUTLA */}
+              {/* TAB 1: PANEL POTENSI PAPARAN KARHUTLA */}
               {rightTab === 'impact' && (
                 <div className="tab-content-stack">
                   <div className="kpi-grid-3">
@@ -1752,20 +1845,20 @@ export default function App() {
                       <strong className="stat-value">{dashboardStats.highAreaPct}%</strong>
                     </div>
                   </div>
-                  
-                  {/* TABEL PAPARAN KELAS BAHAYA (4 & 5) PER KABUPATEN — KOLOM TOTAL PALING KANAN (HUTAN + PERMUKIMAN + GAMBUT) */}
+
+                  {/* TABEL POTENSI PAPARAN KELAS BAHAYA (4 & 5) PER KABUPATEN */}
                   <div className="validation-list">
-                    <div className="val-header">Paparan Kelas Bahaya (4 & 5) per Kabupaten (ha):</div>
+                    <div className="val-header">Potensi Paparan Kelas Bahaya (4 & 5) per Kabupaten (ha):</div>
                     {dashboardStats.regencyExposureRows.length > 0 ? (
                       <div style={{ overflowX: 'auto' }}>
                         <table className="doc-table" style={{ fontSize: '10.2px', margin: 0 }}>
                           <thead>
                             <tr>
                               <th>Kabupaten</th>
-                              <th style={{ textAlign: 'right' }}>Hutan (ha)</th>
-                              <th style={{ textAlign: 'right' }}>Permukiman (ha)</th>
-                              <th style={{ textAlign: 'right' }}>Gambut (ha)</th>
-                              <th style={{ textAlign: 'right' }}>Total (ha)</th>
+                              <th style={{ textAlign: 'right' }}>Luas Hutan Terpapar Bahaya (ha)</th>
+                              <th style={{ textAlign: 'right' }}>Permukiman dalam Zona Bahaya (ha)</th>
+                              <th style={{ textAlign: 'right' }}>Luas Gambut Terpapar Bahaya (ha)</th>
+                              <th style={{ textAlign: 'right' }}>Total Paparan (ha)</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -1789,7 +1882,7 @@ export default function App() {
                         </table>
                       </div>
                     ) : (
-                      <p className="inspect-hint">Menghitung irisan spasial Hutan, Permukiman, dan Gambut pada Kelas 4 & 5 per Kabupaten...</p>
+                      <p className="inspect-hint">Menghitung irisan spasial luas hutan, permukiman, dan gambut dalam zona bahaya Kelas 4 & 5...</p>
                     )}
                   </div>
 
@@ -1813,9 +1906,9 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* LEGENDA & RINCIAN LUAS 9 TUTUPAN LAHAN ZONA RAWAN BAHAYA (KELAS 4 & 5) */}
+                  {/* LEGENDA & RINCIAN LUAS 9 TUTUPAN LAHAN TERPAPAR ZONA BAHAYA (KELAS 4 & 5) */}
                   <div className="validation-list">
-                    <div className="val-header">Luas Tutupan Lahan Zona Rawan Bahaya (Kelas 4 & 5):</div>
+                    <div className="val-header">Luas Tutupan Lahan Terpapar Zona Bahaya (Kelas 4 & 5):</div>
                     {dashboardStats.highHazardLulcList.length > 0 ? (
                       <>
                         {dashboardStats.highHazardLulcList.map((item, idx) => {
@@ -1831,7 +1924,7 @@ export default function App() {
                           );
                         })}
                         <div className="val-row total-row">
-                          <span className="val-name"><b>Total Zona Rawan (Kelas 4 & 5)</b></span>
+                          <span className="val-name"><b>Total Terpapar Zona Bahaya (Kelas 4 & 5)</b></span>
                           <span className="val-metric"><b>{dashboardStats.totalLulcHighHa.toLocaleString()} ha</b></span>
                         </div>
                       </>
@@ -1842,19 +1935,25 @@ export default function App() {
 
                   <div className="impact-box">
                     <div className="impact-title">
-                      <Flame size={13} /> Rantai Dampak Spasial Wilayah Aktif
+                      <Flame size={13} /> Rantai Potensi Paparan Spasial Wilayah Aktif
                     </div>
                     <div className="impact-chain-list">
                       <div className="chain-item">
-                        <strong>1. Ekosistem & Lahan Gambut (Bobot 25%):</strong>
+                        <strong>1. Luas Hutan & Gambut Terpapar Bahaya (Bobot 27% & 25%):</strong>
                         <span>
-                          {' '}Sebanyak <b>{Math.round(dashboardStats.areaByClass[5]).toLocaleString()} ha</b> zona Sangat Tinggi dan <b>{Math.round(dashboardStats.areaByClass[4]).toLocaleString()} ha</b> zona Tinggi rentan mengalami kebakaran permukaan hingga kebakaran gambut bawah tanah yang membara lama.
+                          {' '}Sebanyak <b>{Math.round(dashboardStats.areaByClass[5]).toLocaleString()} ha</b> zona bahaya Sangat Tinggi dan <b>{Math.round(dashboardStats.areaByClass[4]).toLocaleString()} ha</b> zona bahaya Tinggi merupakan area potensi paparan kebakaran permukaan maupun kebakaran gambut bawah tanah.
                         </span>
                       </div>
                       <div className="chain-item">
-                        <strong>2. Permukiman, Kesehatan & Aksesibilitas (Bobot 20%):</strong>
+                        <strong>2. Permukiman, Penduduk & Bangunan dalam Zona Bahaya (Bobot 20%):</strong>
                         <span>
-                          {' '}Konsentrasi <b>{dashboardStats.highHs.toLocaleString()} titik api</b> di kelas 4–5 mengancam permukiman di koridor jalan utama, memicu risiko <b>ISPA</b>, serta menurunkan jarak pandang transportasi darat, laut, dan udara.
+                          {' '}Konsentrasi <b>{dashboardStats.highHs.toLocaleString()} titik api</b> pada kelas 4–5 menunjukkan potensi paparan terhadap permukiman dan koridor jalan utama (meliputi estimasi penduduk serta jumlah bangunan dalam zona bahaya).
+                        </span>
+                      </div>
+                      <div className="chain-item">
+                        <strong>Catatan Metodologis:</strong>
+                        <span>
+                          {' '}Seluruh nilai di atas menunjukkan <i>potensi paparan (exposure)</i> berdasarkan tumpang susun spasial zona bahaya, bukan luas hutan yang telah terbakar, penduduk terdampak, maupun bangunan yang rusak secara aktual.
                         </span>
                       </div>
                     </div>
@@ -1937,7 +2036,7 @@ export default function App() {
               )}
 
               <button className="csv-btn" onClick={handleDownloadCsv}>
-                <Download size={12} /> Unduh Tabel Paparan Kabupaten (CSV)
+                <Download size={12} /> Unduh Tabel Potensi Paparan (CSV)
               </button>
             </>
           )}
@@ -2153,7 +2252,7 @@ export default function App() {
                 <strong>Alur Pemodelan Spasial Karhutla Papua Barat:</strong>
                 <small>
                   Faktor Pemicu & Kerentanan Lahan (6 Parameter) → Penyeragaman Sistem Proyeksi <b>EPSG:32753 (UTM 53S, resolusi 375 m)</b> →
-                  Weighted Overlay → Validasi Kurva ROC/AUC (<b>Success Rate = 0,6569</b>; <b>Prediction Rate 2026 = 0,5189</b>) → Analisis Dampak Ekologis & Infrastruktur.
+                  Weighted Overlay → Validasi Kurva ROC/AUC (<b>Success Rate = 0,6569</b>; <b>Prediction Rate 2026 = 0,5189</b>) → Analisis Potensi Paparan Ekologis & Infrastruktur.
                 </small>
               </div>
 
@@ -2194,8 +2293,8 @@ export default function App() {
                   <p>Uji akurasi spasial menggunakan kurva Success Rate (575 sel hotspot 2022–2025, AUC = 0,6569) dan Prediction Rate (9.767 sel hotspot 2026, AUC = 0,5189).</p>
                 </div>
                 <div className="step-card">
-                  <strong>Tahap 4 — Analisis Dampak & WebGIS</strong>
-                  <p>Evaluasi luas terdampak per kabupaten, potensi dampak pada tutupan hutan/gambut dan permukiman, serta publikasi interaktif berbasis WebGIS.</p>
+                  <strong>Tahap 4 — Analisis Potensi Paparan & WebGIS</strong>
+                  <p>Evaluasi luas hutan dan gambut terpapar bahaya, luas kawasan lindung terpapar bahaya, serta estimasi penduduk dan jumlah bangunan dalam zona bahaya per kabupaten.</p>
                 </div>
               </div>
             </div>
