@@ -586,7 +586,7 @@ function getRawAqcDate(props) {
 
 function parseHotspotDate(props) {
   const raw = getRawAqcDate(props);
-  if (raw === null || raw === undefined) return { year: null, month: null, day: null, dateKey: null };
+  if (raw === null || raw === undefined) return { year: null, month: null, day: null, dateKey: null, formattedDmy: '-' };
 
   if (typeof raw === 'number' && raw > 30000 && raw < 60000) {
     const utcDays = Math.floor(raw - 25569);
@@ -595,7 +595,9 @@ function parseHotspotDate(props) {
       const y = dObj.getUTCFullYear();
       const m = dObj.getUTCMonth() + 1;
       const d = dObj.getUTCDate();
-      return { year: y, month: m, day: d, dateKey: `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` };
+      const dd = String(d).padStart(2, '0');
+      const mm = String(m).padStart(2, '0');
+      return { year: y, month: m, day: d, dateKey: `${y}-${mm}-${dd}`, formattedDmy: `${dd}-${mm}-${y}` };
     }
   }
 
@@ -606,7 +608,9 @@ function parseHotspotDate(props) {
     const m = Number(ymdMatch[2]);
     const d = Number(ymdMatch[3]);
     if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
-      return { year: y, month: m, day: d, dateKey: `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` };
+      const dd = String(d).padStart(2, '0');
+      const mm = String(m).padStart(2, '0');
+      return { year: y, month: m, day: d, dateKey: `${y}-${mm}-${dd}`, formattedDmy: `${dd}-${mm}-${y}` };
     }
   }
 
@@ -618,7 +622,9 @@ function parseHotspotDate(props) {
     const d = p2 > 12 ? p2 : p1;
     const m = p2 > 12 ? p1 : p2;
     if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
-      return { year: y, month: m, day: d, dateKey: `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` };
+      const dd = String(d).padStart(2, '0');
+      const mm = String(m).padStart(2, '0');
+      return { year: y, month: m, day: d, dateKey: `${y}-${mm}-${dd}`, formattedDmy: `${dd}-${mm}-${y}` };
     }
   }
 
@@ -628,7 +634,9 @@ function parseHotspotDate(props) {
     const m = Number(compactMatch[2]);
     const d = Number(compactMatch[3]);
     if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
-      return { year: y, month: m, day: d, dateKey: `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` };
+      const dd = String(d).padStart(2, '0');
+      const mm = String(m).padStart(2, '0');
+      return { year: y, month: m, day: d, dateKey: `${y}-${mm}-${dd}`, formattedDmy: `${dd}-${mm}-${y}` };
     }
   }
 
@@ -637,10 +645,12 @@ function parseHotspotDate(props) {
     const y = dObj.getFullYear();
     const m = dObj.getMonth() + 1;
     const d = dObj.getDate();
-    return { year: y, month: m, day: d, dateKey: `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` };
+    const dd = String(d).padStart(2, '0');
+    const mm = String(m).padStart(2, '0');
+    return { year: y, month: m, day: d, dateKey: `${y}-${mm}-${dd}`, formattedDmy: `${dd}-${mm}-${y}` };
   }
 
-  return { year: null, month: null, day: null, dateKey: null };
+  return { year: null, month: null, day: null, dateKey: null, formattedDmy: str || '-' };
 }
 
 function parseAucCsvText(text) {
@@ -667,6 +677,43 @@ function parseAucCsvText(text) {
     }
   }
   return { points, aucValue, totalCells, totalHotspots };
+}
+
+// PENJELASAN DAMPAK RINGKAS PER PARAMETER BERDASARKAN SKOR (1 - 5)
+function buildParameterImpactText(paramId, score) {
+  const s = Number(score || 1);
+  if (paramId === 'lulc') {
+    if (s >= 5) return 'Bahan bakar organik melimpah, sangat mudah memicu api permukaan maupun bawah tanah.';
+    if (s === 4) return 'Tajuk hutan kering berisiko terbakar cepat saat kelembapan turun di musim kemarau.';
+    if (s === 3) return 'Vegetasi budidaya/pesisir rentan terbakar akibat aktivitas manusia saat kemarau.';
+    if (s === 2) return 'Area terbuka/permukiman berpotensi terpapar asap dan rambatan api sekitar.';
+    return 'Badan air dengan bahan bakar minim, berfungsi sebagai sekat bakar alami.';
+  }
+  if (paramId === 'peat') {
+    if (s >= 4) return 'Risiko tinggi kebakaran gambut bawah permukaan (smoldering) & asap pekat.';
+    return 'Tanah mineral; penjalaran api terbatas di permukaan tanpa kebakaran bawah tanah.';
+  }
+  if (paramId === 'access') {
+    if (s >= 4) return 'Akses manusia sangat dekat (pemicu api tinggi), namun memudahkan pemadaman.';
+    if (s === 3) return 'Paparan moderat dari koridor transportasi dan pembukaan lahan warga.';
+    return 'Jauh dari jalan; pemicu manusia minim, namun akses pemadaman darat sulit.';
+  }
+  if (paramId === 'rain') {
+    if (s >= 4) return 'Kondisi kering menurunkan kadar air serasah sehingga mudah tersulut api.';
+    if (s === 3) return 'Potensi kekeringan musiman perlu diwaspadai saat anomali kemarau.';
+    return 'Kelembapan tinggi menekan peluang penyalaan dan penjalaran api alami.';
+  }
+  if (paramId === 'temp') {
+    if (s >= 4) return 'Suhu tinggi mempercepat penguapan dan pengeringan serasah permukaan.';
+    if (s === 3) return 'Pemanasan permukaan moderat pada siang hari.';
+    return 'Suhu sejuk/dingin menahan laju pengeringan bahan bakar vegetasi.';
+  }
+  if (paramId === 'slope') {
+    if (s >= 4) return 'Topografi landai–datar memudahkan pembukaan lahan sehingga rawan titik api.';
+    if (s === 3) return 'Topografi agak curam memengaruhi arah rambatan api mengikuti kontur.';
+    return 'Medan curam/terjal membatasi aktivitas warga namun menyulitkan pemadaman.';
+  }
+  return '';
 }
 
 export default function App() {
@@ -738,9 +785,21 @@ export default function App() {
   });
   const [popupParamLegend, setPopupParamLegend] = useState(null);
 
-  // Mode Gambar Titik / Poligon ('NONE' = Navigasi | 'POINT' = Tambah Titik | 'POLYGON' = Gambar Poligon)
+  // Mode Gambar Poligon ('NONE' = Navigasi | 'POLYGON' = Gambar Poligon)
   const [drawMode, setDrawMode] = useState('NONE');
   const [spatialAnalysis, setSpatialAnalysis] = useState(null);
+
+  // Pop-up Hover Kursor Otomatis (Hanya aktif saat mode Navigasi / drawMode === 'NONE')
+  const [hoverInfo, setHoverInfo] = useState(null);
+  const hoverPopupRef = useRef(null);
+  const drawModeRef = useRef(drawMode);
+
+  useEffect(() => {
+    drawModeRef.current = drawMode;
+    if (drawMode === 'POLYGON') {
+      setHoverInfo(null);
+    }
+  }, [drawMode]);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--font-scale', fontScale);
@@ -759,6 +818,40 @@ export default function App() {
     }
     return rawAccess;
   }, [paramGeojsons.access, boundaryData]);
+
+  // Precompute bbox untuk tiap fitur batas, kelas bahaya, dan 6 parameter agar hover instan & ringan
+  const indexedSpatialLayers = useMemo(() => {
+    const indexFeatures = (fc) => {
+      if (!fc?.features?.length) return [];
+      const list = [];
+      for (const f of fc.features) {
+        const gType = f.geometry?.type;
+        if (gType !== 'Polygon' && gType !== 'MultiPolygon') continue;
+        try {
+          list.push({ feature: f, bbox: turf.bbox(f) });
+        } catch { /* skip */ }
+      }
+      return list;
+    };
+
+    return {
+      boundary: indexFeatures(boundaryData),
+      hazard: indexFeatures(hazardData),
+      params: {
+        lulc: indexFeatures(paramGeojsons.lulc),
+        peat: indexFeatures(paramGeojsons.peat),
+        access: indexFeatures(processedRoadGeojson),
+        rain: indexFeatures(paramGeojsons.rain),
+        temp: indexFeatures(paramGeojsons.temp),
+        slope: indexFeatures(paramGeojsons.slope)
+      }
+    };
+  }, [boundaryData, hazardData, paramGeojsons, processedRoadGeojson]);
+
+  const indexedLayersRef = useRef(indexedSpatialLayers);
+  useEffect(() => {
+    indexedLayersRef.current = indexedSpatialLayers;
+  }, [indexedSpatialLayers]);
 
   const { hotspotsModel2022, hotspotsVal2026, uniqueAqcDates } = useMemo(() => {
     const modelList = [];
@@ -826,6 +919,17 @@ export default function App() {
     return hotspotsVal2026.filter(f => f._parsedDate?.dateKey === activeDateObj.dateKey);
   }, [hotspotsVal2026, isAllTime, activeDateObj]);
 
+  // Ref titik hotspot yang tampil saat ini agar terdeteksi instan saat kursor menyentuh titik hotspot
+  const activeHotspotsRef = useRef({ model: [], val: [], showModel: true, showVal: true });
+  useEffect(() => {
+    activeHotspotsRef.current = {
+      model: filteredHotspotsModel,
+      val: filteredHotspotsVal,
+      showModel: showHotspotModel,
+      showVal: showHotspotVal
+    };
+  }, [filteredHotspotsModel, filteredHotspotsVal, showHotspotModel, showHotspotVal]);
+
   const totalDisplayedHotspots = useMemo(() => {
     let total = 0;
     if (showHotspotModel) total += filteredHotspotsModel.length;
@@ -851,89 +955,165 @@ export default function App() {
     });
   }, [boundaryData, selectedRegencies]);
 
-  // ANALISIS TITIK & POLIGON
-  const analyzeDrawnGeometry = (geomFeature, type) => {
-    const areaHa = type === 'POLYGON' ? (turf.area(geomFeature) / 10000) : 0;
+  // EVALUASI DAMPAK PER PARAMETER UNTUK TITIK KOORDINAT (HOVER) ATAU POLIGON GAMBAR
+  const evaluateParametersForTarget = (targetGeom, targetType, layersSnapshot) => {
+    const targetBbox = targetType === 'POINT'
+      ? [targetGeom.geometry.coordinates[0], targetGeom.geometry.coordinates[1], targetGeom.geometry.coordinates[0], targetGeom.geometry.coordinates[1]]
+      : turf.bbox(targetGeom);
+
+    return PARAMETERS_META.map((p) => {
+      const indexedList = layersSnapshot.params[p.id] || [];
+      if (indexedList.length === 0) {
+        return {
+          id: p.id,
+          name: p.name,
+          score: null,
+          conditionLabel: 'Memuat data...',
+          impact: 'Sedang memuat layer parameter.'
+        };
+      }
+
+      let matchedProps = null;
+
+      if (targetType === 'POINT') {
+        for (const item of indexedList) {
+          if (!bboxesOverlap(targetBbox, item.bbox)) continue;
+          try {
+            if (turf.booleanPointInPolygon(targetGeom, item.feature)) {
+              matchedProps = item.feature.properties || {};
+              if (p.id !== 'access' || Number(matchedProps.skor) > 1) break;
+            }
+          } catch { /* skip */ }
+        }
+      } else {
+        let maxArea = -1;
+        for (const item of indexedList) {
+          if (!bboxesOverlap(targetBbox, item.bbox)) continue;
+          try {
+            if (turf.booleanIntersects(targetGeom, item.feature)) {
+              let overlapHa = 0;
+              try {
+                const inter = turf.intersect(turf.featureCollection([targetGeom, item.feature]));
+                overlapHa = inter ? turf.area(inter) / 10000 : 0.01;
+              } catch {
+                overlapHa = 0.01;
+              }
+              if (overlapHa > maxArea) {
+                maxArea = overlapHa;
+                matchedProps = item.feature.properties || {};
+              }
+            }
+          } catch { /* skip */ }
+        }
+      }
+
+      if (!matchedProps) {
+        return {
+          id: p.id,
+          name: p.name,
+          score: null,
+          conditionLabel: 'Di luar cakupan daratan',
+          impact: 'Area berada di luar cakupan poligon daratan.'
+        };
+      }
+
+      const score = normalizeRawScore(p.id, matchedProps);
+      let conditionLabel = `Skor ${score}`;
+
+      if (p.id === 'lulc') {
+        const info = resolveLulcInfo(matchedProps);
+        conditionLabel = `${info.name} (Skor ${score})`;
+      } else if (p.id === 'peat') {
+        const isGambut = score >= 4 || String(matchedProps.layer_revi || '').toLowerCase() === 'gambut';
+        conditionLabel = isGambut ? 'Lahan Gambut (Skor 5)' : 'Non-Gambut / Mineral (Skor 1)';
+      } else {
+        const physVal = extractPhysicalValue(p.id, matchedProps);
+        const valMeta = p.valueItems[5 - score];
+        const unit = p.id === 'temp' ? '°C' : p.id === 'rain' ? 'mm/hari' : p.id === 'slope' ? '%' : '';
+        const physStr = physVal !== null && !isNaN(physVal) ? ` [${physVal.toFixed(2)} ${unit}]` : '';
+        conditionLabel = `${valMeta ? valMeta.label : `Kelas ${score}`}${physStr} (Skor ${score})`;
+      }
+
+      return {
+        id: p.id,
+        name: p.name,
+        score,
+        conditionLabel,
+        impact: buildParameterImpactText(p.id, score)
+      };
+    });
+  };
+
+  // ANALISIS POLIGON YANG DIGAMBAR
+  const analyzeDrawnPolygon = (geomFeature) => {
+    const areaHa = turf.area(geomFeature) / 10000;
     const classBreakdown = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
     let dominantClass = null;
 
     if (hazardData?.features) {
-      if (type === 'POINT') {
-        for (const f of hazardData.features) {
-          const gType = f.geometry?.type;
-          if ((gType === 'Polygon' || gType === 'MultiPolygon') && turf.booleanPointInPolygon(geomFeature, f)) {
-            dominantClass = Number(f.properties?.kelas || 1);
-            break;
-          }
-        }
-      } else {
-        let maxOverlap = 0;
-        for (const f of hazardData.features) {
-          const gType = f.geometry?.type;
-          if (gType !== 'Polygon' && gType !== 'MultiPolygon') continue;
-          try {
-            if (turf.booleanIntersects(geomFeature, f)) {
-              const inter = turf.intersect(turf.featureCollection([geomFeature, f]));
-              if (inter) {
-                const overlapHa = turf.area(inter) / 10000;
-                const k = Number(f.properties?.kelas || 1);
-                if (classBreakdown[k] !== undefined) classBreakdown[k] += overlapHa;
-                if (overlapHa > maxOverlap) {
-                  maxOverlap = overlapHa;
-                  dominantClass = k;
-                }
+      let maxOverlap = 0;
+      for (const f of hazardData.features) {
+        const gType = f.geometry?.type;
+        if (gType !== 'Polygon' && gType !== 'MultiPolygon') continue;
+        try {
+          if (turf.booleanIntersects(geomFeature, f)) {
+            const inter = turf.intersect(turf.featureCollection([geomFeature, f]));
+            if (inter) {
+              const overlapHa = turf.area(inter) / 10000;
+              const k = Number(f.properties?.kelas || 1);
+              if (classBreakdown[k] !== undefined) classBreakdown[k] += overlapHa;
+              if (overlapHa > maxOverlap) {
+                maxOverlap = overlapHa;
+                dominantClass = k;
               }
             }
-          } catch {
-            try {
-              const centerPt = turf.pointOnFeature(f);
-              if (turf.booleanPointInPolygon(centerPt, geomFeature)) {
-                const k = Number(f.properties?.kelas || 1);
-                const approxHa = Number(f.properties?.luas_ha) || (turf.area(f) / 10000);
-                if (classBreakdown[k] !== undefined) classBreakdown[k] += approxHa;
-                if (approxHa > maxOverlap) {
-                  maxOverlap = approxHa;
-                  dominantClass = k;
-                }
-              }
-            } catch { /* skip */ }
           }
+        } catch {
+          try {
+            const centerPt = turf.pointOnFeature(f);
+            if (turf.booleanPointInPolygon(centerPt, geomFeature)) {
+              const k = Number(f.properties?.kelas || 1);
+              const approxHa = Number(f.properties?.luas_ha) || (turf.area(f) / 10000);
+              if (classBreakdown[k] !== undefined) classBreakdown[k] += approxHa;
+              if (approxHa > maxOverlap) {
+                maxOverlap = approxHa;
+                dominantClass = k;
+              }
+            }
+          } catch { /* skip */ }
         }
       }
     }
 
     let hotspotCount = 0;
-    if (type === 'POLYGON') {
-      const checkList = [
-        ...(showHotspotModel ? filteredHotspotsModel : []),
-        ...(showHotspotVal ? filteredHotspotsVal : [])
-      ];
-      checkList.forEach(hs => {
-        if (hs.geometry?.type === 'Point' && turf.booleanPointInPolygon(hs, geomFeature)) {
-          hotspotCount++;
-        }
-      });
-    }
+    const checkList = [
+      ...(showHotspotModel ? filteredHotspotsModel : []),
+      ...(showHotspotVal ? filteredHotspotsVal : [])
+    ];
+    checkList.forEach(hs => {
+      if (hs.geometry?.type === 'Point' && turf.booleanPointInPolygon(hs, geomFeature)) {
+        hotspotCount++;
+      }
+    });
 
-    const coords = type === 'POINT' ? geomFeature.geometry.coordinates : null;
+    const paramImpacts = evaluateParametersForTarget(geomFeature, 'POLYGON', indexedLayersRef.current);
+
     setSpatialAnalysis({
-      type,
-      coords: coords ? `${coords[1].toFixed(4)}, ${coords[0].toFixed(4)}` : null,
       areaHa: areaHa.toFixed(2),
       dominantClass,
       hotspotCount,
       classBreakdown,
-      impactText: dominantClass ? HAZARD_CLASSES[dominantClass].impact : 'Area berada di luar cakupan daratan aktif.'
+      paramImpacts
     });
     setIsRightPanelOpen(true);
   };
 
-  const analyzeFnRef = useRef(analyzeDrawnGeometry);
+  const analyzeFnRef = useRef(analyzeDrawnPolygon);
   useEffect(() => {
-    analyzeFnRef.current = analyzeDrawnGeometry;
+    analyzeFnRef.current = analyzeDrawnPolygon;
   });
 
-  // INISIALISASI PETA + CUSTOM PANES
+  // INISIALISASI PETA + CUSTOM PANES + HOVER POPUP OTOMATIS
   useEffect(() => {
     if (mapInstanceRef.current) return;
 
@@ -948,7 +1128,7 @@ export default function App() {
     map.createPane('paramPane').style.zIndex = 420;
     map.createPane('boundaryPane').style.zIndex = 480;
     map.createPane('hotspotPane').style.zIndex = 650;
-    map.createPane('drawPane').style.zIndex = 700; // Layer gambar berada paling atas
+    map.createPane('drawPane').style.zIndex = 700;
 
     hazardLayerGroupRef.current = L.layerGroup().addTo(map);
     paramLayerGroupRef.current = L.layerGroup().addTo(map);
@@ -963,13 +1143,104 @@ export default function App() {
     map.on(L.Draw.Event.CREATED, (e) => {
       drawnItems.clearLayers();
       drawnItems.addLayer(e.layer);
-      analyzeFnRef.current(e.layer.toGeoJSON(), 'POLYGON');
+      analyzeFnRef.current(e.layer.toGeoJSON());
       setDrawMode('NONE');
       polyDrawerRef.current = null;
     });
 
+    // Event hover kursor hanya muncul saat berada di dalam area Papua Barat (nonaktif saat mode Gambar Poligon)
+    let hoverRaf = null;
+    const handleMouseMove = (e) => {
+      if (drawModeRef.current === 'POLYGON') return;
+      if (hoverRaf) cancelAnimationFrame(hoverRaf);
+      hoverRaf = requestAnimationFrame(() => {
+        if (drawModeRef.current === 'POLYGON') return;
+        const { lat, lng } = e.latlng;
+        const pt = turf.point([lng, lat]);
+        const ptBbox = [lng, lat, lng, lat];
+        const snap = indexedLayersRef.current;
+
+        let isInsidePapuaBarat = false;
+        for (const item of snap.boundary || []) {
+          if (!bboxesOverlap(ptBbox, item.bbox)) continue;
+          try {
+            if (turf.booleanPointInPolygon(pt, item.feature)) {
+              isInsidePapuaBarat = true;
+              break;
+            }
+          } catch { /* skip */ }
+        }
+
+        if (!isInsidePapuaBarat) {
+          setHoverInfo(null);
+          return;
+        }
+
+        // Cek apakah kursor tepat mengenai titik hotspot (Model atau Validasi)
+        let hoveredHotspot = null;
+        let minDistPx = 10;
+        const hsSnap = activeHotspotsRef.current;
+        const candidates = [];
+        if (hsSnap.showVal) {
+          for (const f of hsSnap.val) candidates.push({ f, label: 'Hotspot Validasi' });
+        }
+        if (hsSnap.showModel) {
+          for (const f of hsSnap.model) candidates.push({ f, label: 'Hotspot Model' });
+        }
+
+        for (const item of candidates) {
+          const coords = item.f.geometry?.coordinates;
+          if (!coords || coords.length < 2) continue;
+          const hsLng = coords[0];
+          const hsLat = coords[1];
+          if (Math.abs(hsLng - lng) > 0.08 || Math.abs(hsLat - lat) > 0.08) continue;
+          const hsPx = map.latLngToContainerPoint([hsLat, hsLng]);
+          const distPx = Math.hypot(hsPx.x - e.containerPoint.x, hsPx.y - e.containerPoint.y);
+          if (distPx <= minDistPx) {
+            minDistPx = distPx;
+            const rawDate = getRawAqcDate(item.f.properties);
+            const dateStr = item.f._parsedDate?.formattedDmy || (rawDate !== null && rawDate !== undefined ? String(rawDate) : '-');
+            hoveredHotspot = {
+              text: `${item.label} : Tanggal ${dateStr}`
+            };
+          }
+        }
+
+        let dominantClass = null;
+        for (const item of snap.hazard) {
+          if (!bboxesOverlap(ptBbox, item.bbox)) continue;
+          try {
+            if (turf.booleanPointInPolygon(pt, item.feature)) {
+              dominantClass = Number(item.feature.properties?.kelas || 1);
+              break;
+            }
+          } catch { /* skip */ }
+        }
+
+        const paramImpacts = evaluateParametersForTarget(pt, 'POINT', snap);
+
+        setHoverInfo({
+          x: e.containerPoint.x,
+          y: e.containerPoint.y,
+          coords: `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
+          hoveredHotspot,
+          dominantClass,
+          paramImpacts
+        });
+      });
+    };
+
+    const handleMouseOut = () => {
+      if (hoverRaf) cancelAnimationFrame(hoverRaf);
+      setHoverInfo(null);
+    };
+
+    map.on('mousemove', handleMouseMove);
+    map.on('mouseout', handleMouseOut);
+
     mapInstanceRef.current = map;
 
+    // Muat seluruh GeoJSON termasuk 6 parameter sejak awal agar hover instan di seluruh area
     Promise.allSettled([
       fetch('./batas_kabupaten.geojson').then(r => r.ok ? r.json() : null),
       fetch('./kelas_bahaya.geojson').then(r => r.ok ? r.json() : null),
@@ -977,28 +1248,48 @@ export default function App() {
       fetch('./hotspot_2026.geojson').then(r => r.ok ? r.json() : null),
       fetch('./data_tutupan_lahan.geojson').then(r => r.ok ? r.json() : null),
       fetch('./data_gambut.geojson').then(r => r.ok ? r.json() : null),
+      fetch('./data_jarak_jalan.geojson').then(r => r.ok ? r.json() : null),
+      fetch('./data_curah_hujan.geojson').then(r => r.ok ? r.json() : null),
+      fetch('./data_suhu_udara.geojson').then(r => r.ok ? r.json() : null),
+      fetch('./data_lereng.geojson').then(r => r.ok ? r.json() : null),
       fetch('./AUC_success_rate_2022_2025.csv').then(r => r.ok ? r.text() : null),
       fetch('./AUC_prediction_rate_2026.csv').then(r => r.ok ? r.text() : null),
       fetch('./dampak_kabupaten.json').then(r => r.ok ? r.json() : null)
-    ]).then(([resB, resH, resHs, resHs26, resLulc, resPeat, resCsvSr, resCsvPr, resKabImp]) => {
+    ]).then(([
+      resB, resH, resHs, resHs26,
+      resLulc, resPeat, resAccess, resRain, resTemp, resSlope,
+      resCsvSr, resCsvPr, resKabImp
+    ]) => {
       if (resB.value) setBoundaryData(resB.value);
       if (resH.value) setHazardData(resH.value);
       if (resHs.value) setHotspotData(resHs.value);
       if (resHs26.value) setHotspot2026Data(resHs26.value);
-      if (resLulc.value) setParamGeojsons(prev => ({ ...prev, lulc: resLulc.value }));
-      if (resPeat.value) setParamGeojsons(prev => ({ ...prev, peat: resPeat.value }));
+
+      const loadedParams = {};
+      if (resLulc.value) loadedParams.lulc = resLulc.value;
+      if (resPeat.value) loadedParams.peat = resPeat.value;
+      if (resAccess.value) loadedParams.access = resAccess.value;
+      if (resRain.value) loadedParams.rain = resRain.value;
+      if (resTemp.value) loadedParams.temp = resTemp.value;
+      if (resSlope.value) loadedParams.slope = resSlope.value;
+      if (Object.keys(loadedParams).length > 0) {
+        setParamGeojsons(prev => ({ ...prev, ...loadedParams }));
+      }
+
       if (resCsvSr.value) setCsvSuccessRate(parseAucCsvText(resCsvSr.value));
       if (resCsvPr.value) setCsvPredictionRate(parseAucCsvText(resCsvPr.value));
       if (resKabImp.value) setKabImpactJson(resKabImp.value);
     });
 
     return () => {
+      map.off('mousemove', handleMouseMove);
+      map.off('mouseout', handleMouseOut);
       map.remove();
       mapInstanceRef.current = null;
     };
   }, []);
 
-  // KONTROL MODE NAVIGASI / TAMBAH TITIK / GAMBAR POLIGON
+  // KONTROL MODE NAVIGASI / GAMBAR POLIGON
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map) return;
@@ -1023,23 +1314,6 @@ export default function App() {
       polyDrawerRef.current = drawer;
       drawer.enable();
     }
-
-    const handlePointClick = (e) => {
-      if (drawMode !== 'POINT') return;
-      drawnItemsRef.current.clearLayers();
-      const marker = L.circleMarker(e.latlng, {
-        pane: 'drawPane',
-        radius: 7,
-        color: '#ff3131',
-        fillColor: '#ffffff',
-        fillOpacity: 1,
-        weight: 3
-      }).addTo(drawnItemsRef.current);
-      analyzeFnRef.current(marker.toGeoJSON(), 'POINT');
-    };
-
-    map.on('click', handlePointClick);
-    return () => map.off('click', handlePointClick);
   }, [drawMode]);
 
   const handleToggleParameter = (paramObj) => {
@@ -1117,44 +1391,7 @@ export default function App() {
             p.defaultColor,
             paramOpacities[p.id] ?? 0.85,
             mode
-          ),
-          onEachFeature: (feature, layer) => {
-            const props = feature.properties || {};
-            const score = normalizeRawScore(p.id, props);
-            const physVal = extractPhysicalValue(p.id, props);
-            const scoreMeta = p.scoreItems.find(it => it.score === score);
-            const valueMeta = p.valueItems[5 - score];
-
-            if (p.id === 'peat') {
-              const isGambut = score >= 4 || String(props.layer_revi || '').toLowerCase() === 'gambut';
-              layer.bindTooltip(
-                mode === 'skor'
-                  ? `Gambut: ${isGambut ? 'Skor 5 - Sangat Rawan' : 'Skor 1 - Tidak Rawan'}`
-                  : `Jenis Tanah: ${isGambut ? 'Lahan Gambut (KHG)' : 'Non-Gambut (Mineral)'}`,
-                { sticky: true }
-              );
-            } else if (p.id === 'lulc') {
-              const info = resolveLulcInfo(props);
-              layer.bindTooltip(
-                mode === 'skor'
-                  ? `Tutupan Lahan: ${info.scoreLabel}`
-                  : `Tutupan Lahan: ${info.name}`,
-                { sticky: true }
-              );
-            } else if (mode === 'skor') {
-              layer.bindTooltip(
-                `${p.name}: ${scoreMeta ? scoreMeta.label : `Skor ${score}`}`,
-                { sticky: true }
-              );
-            } else {
-              const unit = p.id === 'temp' ? '°C' : p.id === 'rain' ? 'mm/hari' : p.id === 'slope' ? '%' : '';
-              const exactText = physVal !== null && !isNaN(physVal) ? ` (${physVal.toFixed(2)} ${unit})` : '';
-              layer.bindTooltip(
-                `${p.name}: ${valueMeta ? valueMeta.label : `Kelas ${score}`}${exactText}`,
-                { sticky: true }
-              );
-            }
-          }
+          )
         }).addTo(paramLayerGroupRef.current);
       }
     });
@@ -1170,12 +1407,6 @@ export default function App() {
           opacity: boundaryOpacity,
           fillColor: isSubsetRegency ? '#2563eb' : 'transparent',
           fillOpacity: isSubsetRegency ? 0.26 : 0
-        },
-        onEachFeature: (feature, layer) => {
-          const props = feature.properties || {};
-          const rawKab = props.kabupaten_resmi ?? props.WADMKK ?? props.wadmkk ?? props.KABUPATEN ?? props.NAMOBJ ?? 'Kabupaten';
-          const displayKab = normalizeKabName(rawKab) === 'fakfak' ? 'Fakfak' : rawKab;
-          layer.bindTooltip(`Kab. ${displayKab}`, { sticky: true });
         }
       }).addTo(boundaryLayerGroupRef.current);
 
@@ -1506,9 +1737,101 @@ export default function App() {
       .filter(d => d.year === activeDateObj.year && d.month === activeDateObj.month);
   }, [uniqueAqcDates, activeDateObj]);
 
+  // Posisi pop-up kursor yang aman agar seluruh kotak tampil penuh tanpa scroll
+  const hoverPopupPosition = useMemo(() => {
+    if (!hoverInfo) return null;
+    const cardW = 320;
+    const cardH = hoverInfo.hoveredHotspot ? 415 : 385;
+    const winW = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    const winH = typeof window !== 'undefined' ? window.innerHeight : 800;
+
+    const left = hoverInfo.x + 16 + cardW > winW - 12
+      ? Math.max(12, hoverInfo.x - cardW - 14)
+      : hoverInfo.x + 16;
+    const top = hoverInfo.y + 12 + cardH > winH - 12
+      ? Math.max(12, winH - cardH - 12)
+      : hoverInfo.y + 12;
+
+    return { left, top };
+  }, [hoverInfo]);
+
   return (
     <div className={`webgis-wrapper theme-${themeMode}`}>
       <div ref={mapContainerRef} className="map-canvas" />
+
+      {/* POP-UP HOVER KURSOR OTOMATIS (HANYA SAAT MODE NAVIGASI & DI DALAM PAPUA BARAT) */}
+      {drawMode !== 'POLYGON' && hoverInfo && hoverPopupPosition && (
+        <div
+          ref={hoverPopupRef}
+          style={{
+            position: 'fixed',
+            left: `${hoverPopupPosition.left}px`,
+            top: `${hoverPopupPosition.top}px`,
+            width: '320px',
+            zIndex: 1200,
+            pointerEvents: 'none',
+            backgroundColor: themeMode === 'day' ? 'rgba(255, 255, 255, 0.97)' : 'rgba(15, 23, 42, 0.97)',
+            color: themeMode === 'day' ? '#0f172a' : '#f8fafc',
+            border: '1.5px solid #64748b',
+            borderRadius: '8px',
+            padding: '7px 9px',
+            boxShadow: '0 8px 20px rgba(0, 0, 0, 0.28)',
+            fontSize: '10px',
+            lineHeight: 1.28
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3px', borderBottom: '1px solid rgba(148, 163, 184, 0.35)', paddingBottom: '3px' }}>
+            <span style={{ fontWeight: 700 }}>Koordinat: {hoverInfo.coords}</span>
+          </div>
+
+          {hoverInfo.hoveredHotspot && (
+            <div
+              style={{
+                marginBottom: '4px',
+                padding: '3px 6px',
+                borderRadius: '4px',
+                background: themeMode === 'day' ? 'rgba(254, 226, 226, 0.9)' : 'rgba(127, 29, 29, 0.45)',
+                borderLeft: '3.5px solid #dc2626',
+                fontWeight: 700
+              }}
+            >
+              {hoverInfo.hoveredHotspot.text}
+            </div>
+          )}
+
+          <div style={{ marginBottom: '5px' }}>
+            <span>Kelas Bahaya Dominan: </span>
+            <b style={{ color: hoverInfo.dominantClass ? HAZARD_CLASSES[hoverInfo.dominantClass].color : 'inherit' }}>
+              {hoverInfo.dominantClass
+                ? `Kelas ${hoverInfo.dominantClass} (${HAZARD_CLASSES[hoverInfo.dominantClass].short})`
+                : 'Di luar zona daratan'}
+            </b>
+          </div>
+
+          <div style={{ fontWeight: 700, fontSize: '10px', marginBottom: '3px' }}>
+            Analisis Dampak per Parameter:
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+            {hoverInfo.paramImpacts.map((item) => (
+              <div
+                key={item.id}
+                style={{
+                  padding: '3px 6px',
+                  borderRadius: '4px',
+                  background: themeMode === 'day' ? 'rgba(241, 245, 249, 0.9)' : 'rgba(30, 41, 59, 0.9)',
+                  borderLeft: `3.5px solid ${item.score ? getScoreColor(item.score) : '#94a3b8'}`
+                }}
+              >
+                <div style={{ fontWeight: 700 }}>
+                  {item.name}: <span style={{ fontWeight: 600 }}>{item.conditionLabel}</span>
+                </div>
+                <div style={{ opacity: 0.9 }}>{item.impact}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* PANEL KIRI */}
       <div className={`floating-sidebar ${isSidebarOpen ? 'open' : 'collapsed'}`}>
@@ -1740,9 +2063,9 @@ export default function App() {
 
           {isRightPanelOpen && (
             <>
-              {/* ALAT INSPEKSI PAPARAN LOKAL */}
+              {/* ALAT INSPEKSI PAPARAN LOKAL (HANYA NAVIGASI & POLIGON) */}
               <div className="inspect-box top-inspect-box">
-                <div className="inspect-title"><Crosshair size={12} /> Inspeksi Titik / Poligon Zona Bahaya</div>
+                <div className="inspect-title"><Crosshair size={12} /> Inspeksi Poligon Zona Bahaya</div>
                 <div className="draw-btn-row" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '6px' }}>
                   <button
                     type="button"
@@ -1764,28 +2087,6 @@ export default function App() {
                   >
                     <Hand size={12} color={drawMode === 'NONE' ? '#ffffff' : '#0f172a'} />
                     <span>Navigasi</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setDrawMode(prev => (prev === 'POINT' ? 'NONE' : 'POINT'))}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '5px',
-                      padding: '6px 10px',
-                      fontSize: '11px',
-                      fontWeight: 700,
-                      borderRadius: '6px',
-                      cursor: 'pointer',
-                      backgroundColor: drawMode === 'POINT' ? '#dc2626' : '#f8fafc',
-                      color: drawMode === 'POINT' ? '#ffffff' : '#0f172a',
-                      border: drawMode === 'POINT' ? '1.5px solid #991b1b' : '1.5px solid #475569',
-                      boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
-                    }}
-                  >
-                    <Crosshair size={12} color={drawMode === 'POINT' ? '#ffffff' : '#dc2626'} />
-                    <span>{drawMode === 'POINT' ? 'Batal Titik' : 'Tambah Titik'}</span>
                   </button>
 
                   <button
@@ -1837,26 +2138,42 @@ export default function App() {
 
                 {spatialAnalysis ? (
                   <div className="analysis-result">
-                    {spatialAnalysis.type === 'POINT' ? (
-                      <p>Koordinat Titik: <b>{spatialAnalysis.coords}</b></p>
-                    ) : (
-                      <>
-                        <p>Luas Poligon dalam Zona Bahaya: <b>{Number(spatialAnalysis.areaHa).toLocaleString()} ha</b></p>
-                        <p>Jumlah Hotspot di Poligon: <b>{spatialAnalysis.hotspotCount.toLocaleString()} titik</b></p>
-                      </>
-                    )}
+                    <p>Luas Poligon dalam Zona Bahaya: <b>{Number(spatialAnalysis.areaHa).toLocaleString()} ha</b></p>
+                    <p>Jumlah Hotspot di Poligon: <b>{spatialAnalysis.hotspotCount.toLocaleString()} titik</b></p>
                     <p>
                       Kelas Bahaya Dominan: <b>{spatialAnalysis.dominantClass ? `Kelas ${spatialAnalysis.dominantClass} (${HAZARD_CLASSES[spatialAnalysis.dominantClass].short})` : 'Di luar zona daratan'}</b>
                     </p>
-                    <p className="impact-detail"><b>Evaluasi Potensi Paparan Lokal:</b> {spatialAnalysis.impactText}</p>
+                    <div style={{ marginTop: '6px', borderTop: '1px dashed var(--border-color)', paddingTop: '6px' }}>
+                      <div style={{ fontWeight: 700, fontSize: '11px', marginBottom: '4px' }}>
+                        Evaluasi Potensi Paparan Lokal per Parameter:
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        {spatialAnalysis.paramImpacts.map((item) => (
+                          <div
+                            key={item.id}
+                            style={{
+                              padding: '4px 6px',
+                              borderRadius: '4px',
+                              background: 'rgba(148, 163, 184, 0.12)',
+                              borderLeft: `3.5px solid ${item.score ? getScoreColor(item.score) : '#94a3b8'}`,
+                              fontSize: '10.5px',
+                              lineHeight: 1.35
+                            }}
+                          >
+                            <div style={{ fontWeight: 700 }}>
+                              {item.name}: <span style={{ fontWeight: 600 }}>{item.conditionLabel}</span>
+                            </div>
+                            <div style={{ opacity: 0.9, marginTop: '1px' }}>{item.impact}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 ) : (
                   <p className="inspect-hint">
-                    {drawMode === 'POINT'
-                      ? 'Klik lokasi mana saja pada peta untuk menempatkan titik inspeksi.'
-                      : drawMode === 'POLYGON'
-                        ? 'Klik beberapa titik sudut pada peta, lalu klik kembali titik pertama untuk menutup poligon.'
-                        : 'Mode Navigasi aktif. Pilih "Tambah Titik" atau "Gambar Poligon" untuk mengevaluasi potensi paparan area lokal.'}
+                    {drawMode === 'POLYGON'
+                      ? 'Klik beberapa titik sudut pada peta, lalu klik kembali titik pertama untuk menutup poligon.'
+                      : 'Arahkan kursor ke area mana pun pada peta untuk melihat koordinat, kelas bahaya dominan, dan dampak per parameter, atau pilih "Gambar Poligon" untuk mengevaluasi area.'}
                   </p>
                 )}
               </div>
