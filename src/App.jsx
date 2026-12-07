@@ -8,8 +8,8 @@ import * as turf from '@turf/turf';
 import {
   Layers, Map as MapIcon, Filter, Maximize2,
   ChevronLeft, ChevronRight, BarChart3, Crosshair, Download,
-  Sun, Moon, Pentagon, Trash2, X, ChevronUp, ChevronDown,
-  Scale, Database, Flame, ShieldAlert, Sliders, Hand
+  Pentagon, Trash2, X, ChevronUp, ChevronDown,
+  Scale, Database, Flame, ShieldAlert, Sliders, Hand, Calendar
 } from 'lucide-react';
 import './App.css';
 
@@ -739,13 +739,13 @@ export default function App() {
   const [csvPredictionRate, setCsvPredictionRate] = useState(null);
   const [kabImpactJson, setKabImpactJson] = useState(null);
 
-  // UI & Theme State
-  const [themeMode, setThemeMode] = useState('day');
-  const [fontScale, setFontScale] = useState(0.85);
+  // UI & Font Scale State (Standar font diperbesar)
+  const [fontScale, setFontScale] = useState(1.05);
   const [activeBasemap, setActiveBasemap] = useState('imagery');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isRightPanelOpen, setIsRightPanelOpen] = useState(true);
   const [isHazardLegendOpen, setIsHazardLegendOpen] = useState(false);
+  const [showTimelineBar, setShowTimelineBar] = useState(true);
 
   // Tab Panel Kanan: 'impact' | 'validation'
   const [rightTab, setRightTab] = useState('impact');
@@ -785,7 +785,7 @@ export default function App() {
   });
   const [popupParamLegend, setPopupParamLegend] = useState(null);
 
-  // Mode Gambar Poligon ('NONE' = Navigasi | 'POLYGON' = Gambar Poligon)
+  // Mode Gambar Poligon ('NONE' = Navigasi | 'POLYGON' = Membuat Poligon)
   const [drawMode, setDrawMode] = useState('NONE');
   const [spatialAnalysis, setSpatialAnalysis] = useState(null);
 
@@ -804,10 +804,6 @@ export default function App() {
   useEffect(() => {
     document.documentElement.style.setProperty('--font-scale', fontScale);
   }, [fontScale]);
-
-  const handleToggleTheme = () => {
-    setThemeMode(prev => (prev === 'day' ? 'night' : 'day'));
-  };
 
   const processedRoadGeojson = useMemo(() => {
     const rawAccess = paramGeojsons.access;
@@ -1113,7 +1109,7 @@ export default function App() {
     analyzeFnRef.current = analyzeDrawnPolygon;
   });
 
-  // INISIALISASI PETA + CUSTOM PANES + HOVER POPUP OTOMATIS
+  // INISIALISASI PETA + SKALA DINAMIS + CUSTOM PANES + HOVER POPUP OTOMATIS
   useEffect(() => {
     if (mapInstanceRef.current) return;
 
@@ -1123,6 +1119,7 @@ export default function App() {
     }).addTo(map);
 
     L.control.zoom({ position: 'bottomright' }).addTo(map);
+    L.control.scale({ position: 'bottomleft', imperial: false, metric: true }).addTo(map);
 
     map.createPane('hazardPane').style.zIndex = 410;
     map.createPane('paramPane').style.zIndex = 420;
@@ -1148,7 +1145,7 @@ export default function App() {
       polyDrawerRef.current = null;
     });
 
-    // Event hover kursor hanya muncul saat berada di dalam area Papua Barat (nonaktif saat mode Gambar Poligon)
+    // Event hover kursor hanya muncul saat berada di dalam area Papua Barat (nonaktif saat mode Membuat Poligon)
     let hoverRaf = null;
     const handleMouseMove = (e) => {
       if (drawModeRef.current === 'POLYGON') return;
@@ -1289,7 +1286,7 @@ export default function App() {
     };
   }, []);
 
-  // KONTROL MODE NAVIGASI / GAMBAR POLIGON
+  // KONTROL MODE NAVIGASI / MEMBUAT POLIGON
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map) return;
@@ -1456,7 +1453,7 @@ export default function App() {
     selectedRegencies, selectedBoundaryPolys, selectedClassFilter,
     showBoundary, boundaryOpacity, showHazard, hazardOpacity,
     showHotspotModel, hotspotModelOpacity, showHotspotVal, hotspotValOpacity,
-    activeParams, paramViewModes, paramGeojsons, processedRoadGeojson, paramOpacities, themeMode
+    activeParams, paramViewModes, paramGeojsons, processedRoadGeojson, paramOpacities
   ]);
 
   // KALKULASI LUAS PER KELAS, PAPARAN PER KABUPATEN, DAN 9 TUTUPAN LAHAN ZONA RAWAN
@@ -1630,7 +1627,7 @@ export default function App() {
       lulcTotalsByCode[8] = Math.round(rawLulc[8] * scale);
       lulcTotalsByCode[9] = regencyExposureTotal.gambutHa;
 
-      const sum9 = Object.values(lulcTotalsByCode).reduce((a, b) => a + b, 0);
+      const sum9 = Object.values(lulcTotalsByCode).reduce((a, b) => a + Number(b || 0), 0);
       if (highArea > 0 && sum9 !== highArea) {
         lulcTotalsByCode[6] = Math.max(0, lulcTotalsByCode[6] + (highArea - sum9));
       }
@@ -1740,8 +1737,8 @@ export default function App() {
   // Posisi pop-up kursor yang aman agar seluruh kotak tampil penuh tanpa scroll
   const hoverPopupPosition = useMemo(() => {
     if (!hoverInfo) return null;
-    const cardW = 320;
-    const cardH = hoverInfo.hoveredHotspot ? 415 : 385;
+    const cardW = 330;
+    const cardH = hoverInfo.hoveredHotspot ? 425 : 395;
     const winW = typeof window !== 'undefined' ? window.innerWidth : 1280;
     const winH = typeof window !== 'undefined' ? window.innerHeight : 800;
 
@@ -1756,7 +1753,7 @@ export default function App() {
   }, [hoverInfo]);
 
   return (
-    <div className={`webgis-wrapper theme-${themeMode}`}>
+    <div className="webgis-wrapper theme-day left-left">
       <div ref={mapContainerRef} className="map-canvas" />
 
       {/* POP-UP HOVER KURSOR OTOMATIS (HANYA SAAT MODE NAVIGASI & DI DALAM PAPUA BARAT) */}
@@ -1767,20 +1764,21 @@ export default function App() {
             position: 'fixed',
             left: `${hoverPopupPosition.left}px`,
             top: `${hoverPopupPosition.top}px`,
-            width: '320px',
+            width: '330px',
             zIndex: 1200,
             pointerEvents: 'none',
-            backgroundColor: themeMode === 'day' ? 'rgba(255, 255, 255, 0.97)' : 'rgba(15, 23, 42, 0.97)',
-            color: themeMode === 'day' ? '#0f172a' : '#f8fafc',
+            backgroundColor: 'rgba(255, 255, 255, 0.97)',
+            color: '#0f172a',
             border: '1.5px solid #64748b',
             borderRadius: '8px',
             padding: '7px 9px',
             boxShadow: '0 8px 20px rgba(0, 0, 0, 0.28)',
-            fontSize: '10px',
-            lineHeight: 1.28
+            fontSize: '10.5px',
+            lineHeight: 1.3,
+            textAlign: 'left'
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3px', borderBottom: '1px solid rgba(148, 163, 184, 0.35)', paddingBottom: '3px' }}>
+          <div className="popup-title-center" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', marginBottom: '3px', borderBottom: '1px solid rgba(148, 163, 184, 0.35)', paddingBottom: '3px' }}>
             <span style={{ fontWeight: 700 }}>Koordinat: {hoverInfo.coords}</span>
           </div>
 
@@ -1790,16 +1788,17 @@ export default function App() {
                 marginBottom: '4px',
                 padding: '3px 6px',
                 borderRadius: '4px',
-                background: themeMode === 'day' ? 'rgba(254, 226, 226, 0.9)' : 'rgba(127, 29, 29, 0.45)',
+                background: 'rgba(254, 226, 226, 0.9)',
                 borderLeft: '3.5px solid #dc2626',
-                fontWeight: 700
+                fontWeight: 700,
+                textAlign: 'left'
               }}
             >
               {hoverInfo.hoveredHotspot.text}
             </div>
           )}
 
-          <div style={{ marginBottom: '5px' }}>
+          <div style={{ marginBottom: '5px', textAlign: 'left' }}>
             <span>Kelas Bahaya Dominan: </span>
             <b style={{ color: hoverInfo.dominantClass ? HAZARD_CLASSES[hoverInfo.dominantClass].color : 'inherit' }}>
               {hoverInfo.dominantClass
@@ -1808,19 +1807,20 @@ export default function App() {
             </b>
           </div>
 
-          <div style={{ fontWeight: 700, fontSize: '10px', marginBottom: '3px' }}>
+          <div style={{ fontWeight: 700, fontSize: '10.5px', marginBottom: '3px', textAlign: 'left' }}>
             Analisis Dampak per Parameter:
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', textAlign: 'left' }}>
             {hoverInfo.paramImpacts.map((item) => (
               <div
                 key={item.id}
                 style={{
                   padding: '3px 6px',
                   borderRadius: '4px',
-                  background: themeMode === 'day' ? 'rgba(241, 245, 249, 0.9)' : 'rgba(30, 41, 59, 0.9)',
-                  borderLeft: `3.5px solid ${item.score ? getScoreColor(item.score) : '#94a3b8'}`
+                  background: 'rgba(241, 245, 249, 0.9)',
+                  borderLeft: `3.5px solid ${item.score ? getScoreColor(item.score) : '#94a3b8'}`,
+                  textAlign: 'left'
                 }}
               >
                 <div style={{ fontWeight: 700 }}>
@@ -1834,14 +1834,36 @@ export default function App() {
       )}
 
       {/* PANEL KIRI */}
-      <div className={`floating-sidebar ${isSidebarOpen ? 'open' : 'collapsed'}`}>
+      <div className={`floating-sidebar wide-left ${isSidebarOpen ? 'open' : 'collapsed'}`}>
         <div className="brand-header">
           <div className="brand-left">
             <div className="logo-group">
-              <img src="./logo_itb.png" alt="ITB" className="brand-logo" onError={(e) => e.target.style.display = 'none'} />
-              <img src="./logo_3jari.png" alt="3 Jari" className="brand-logo" onError={(e) => e.target.style.display = 'none'} />
+              <img
+                src="./logo_itb.png"
+                alt="ITB"
+                className="brand-logo transparent-logo"
+                onError={(e) => { e.target.style.display = 'none'; }}
+              />
+              <img
+                src="./logo_papwanas_1.png"
+                alt="Logo Kelompok 03 K04"
+                className="brand-logo transparent-logo"
+                onError={(e) => {
+                  if (!e.target.dataset.fallbackTried) {
+                    e.target.dataset.fallbackTried = '1';
+                    e.target.src = './logo_papwanas_1.jpg';
+                  } else {
+                    e.target.style.display = 'none';
+                  }
+                }}
+              />
             </div>
-            <h1 className="papwanas-title">PAPWANAS</h1>
+            <div className="brand-title-stack">
+              <h1 className="papwanas-title">PAPWANAS</h1>
+              <p className="papwanas-subtitle">
+                WebGIS Bahaya dan Dampak Karhutla Papua Barat - Kelompok 03 Kelas 04
+              </p>
+            </div>
           </div>
           <button
             className="icon-btn"
@@ -1857,13 +1879,10 @@ export default function App() {
             <div className="utility-bar">
               <div className="font-controls">
                 <span>Font:</span>
-                <button onClick={() => setFontScale(s => Math.max(0.72, +(s - 0.05).toFixed(2)))}>A-</button>
-                <button onClick={() => setFontScale(0.85)}>100%</button>
-                <button onClick={() => setFontScale(s => Math.min(1.10, +(s + 0.05).toFixed(2)))}>A+</button>
+                <button onClick={() => setFontScale(s => Math.max(0.90, +(s - 0.05).toFixed(2)))}>A-</button>
+                <button onClick={() => setFontScale(1.05)}>100%</button>
+                <button onClick={() => setFontScale(s => Math.min(1.25, +(s + 0.05).toFixed(2)))}>A+</button>
               </div>
-              <button className="theme-toggle-btn" onClick={handleToggleTheme}>
-                {themeMode === 'day' ? <><Moon size={12} /> Night</> : <><Sun size={12} /> Day</>}
-              </button>
             </div>
 
             {/* Filter 7 Kabupaten */}
@@ -2049,7 +2068,7 @@ export default function App() {
       </div>
 
       {/* PANEL KANAN */}
-      <div className={`right-dashboard ${isRightPanelOpen ? 'open' : 'collapsed'}`}>
+      <div className={`right-dashboard wide-right ${isRightPanelOpen ? 'open' : 'collapsed'}`}>
         <div className="stat-card scrollable-panel">
           <div className="stat-header-row">
             <div className="stat-header">
@@ -2108,7 +2127,7 @@ export default function App() {
                     }}
                   >
                     <Pentagon size={12} color={drawMode === 'POLYGON' ? '#ffffff' : '#ea580c'} />
-                    <span>{drawMode === 'POLYGON' ? 'Batal Poligon' : 'Gambar Poligon'}</span>
+                    <span>Membuat Poligon</span>
                   </button>
 
                   <button
@@ -2173,7 +2192,7 @@ export default function App() {
                   <p className="inspect-hint">
                     {drawMode === 'POLYGON'
                       ? 'Klik beberapa titik sudut pada peta, lalu klik kembali titik pertama untuk menutup poligon.'
-                      : 'Arahkan kursor ke area mana pun pada peta untuk melihat koordinat, kelas bahaya dominan, dan dampak per parameter, atau pilih "Gambar Poligon" untuk mengevaluasi area.'}
+                      : 'Arahkan kursor ke area mana pun pada peta untuk melihat koordinat, kelas bahaya dominan, dan dampak per parameter, atau pilih "Membuat Poligon" untuk mengevaluasi area.'}
                   </p>
                 )}
               </div>
@@ -2221,28 +2240,28 @@ export default function App() {
                           <thead>
                             <tr>
                               <th>Kabupaten</th>
-                              <th style={{ textAlign: 'right' }}>Luas Hutan Terpapar Bahaya (ha)</th>
-                              <th style={{ textAlign: 'right' }}>Permukiman dalam Zona Bahaya (ha)</th>
-                              <th style={{ textAlign: 'right' }}>Luas Gambut Terpapar Bahaya (ha)</th>
-                              <th style={{ textAlign: 'right' }}>Total Paparan (ha)</th>
+                              <th className="num-col">Luas Hutan Terpapar Bahaya (ha)</th>
+                              <th className="num-col">Permukiman dalam Zona Bahaya (ha)</th>
+                              <th className="num-col">Luas Gambut Terpapar Bahaya (ha)</th>
+                              <th className="num-col">Total Paparan (ha)</th>
                             </tr>
                           </thead>
                           <tbody>
                             {dashboardStats.regencyExposureRows.map((row, idx) => (
                               <tr key={idx}>
                                 <td><b>{row.kabupaten}</b></td>
-                                <td style={{ textAlign: 'right' }}>{row.hutanHa.toLocaleString()}</td>
-                                <td style={{ textAlign: 'right' }}>{row.permukimanHa.toLocaleString()}</td>
-                                <td style={{ textAlign: 'right' }}>{row.gambutHa.toLocaleString()}</td>
-                                <td style={{ textAlign: 'right' }}><b>{row.totalHa.toLocaleString()}</b></td>
+                                <td className="num-col">{row.hutanHa.toLocaleString()}</td>
+                                <td className="num-col">{row.permukimanHa.toLocaleString()}</td>
+                                <td className="num-col">{row.gambutHa.toLocaleString()}</td>
+                                <td className="num-col"><b>{row.totalHa.toLocaleString()}</b></td>
                               </tr>
                             ))}
                             <tr className="total-row">
                               <td><b>Total</b></td>
-                              <td style={{ textAlign: 'right' }}><b>{dashboardStats.regencyExposureTotal.hutanHa.toLocaleString()}</b></td>
-                              <td style={{ textAlign: 'right' }}><b>{dashboardStats.regencyExposureTotal.permukimanHa.toLocaleString()}</b></td>
-                              <td style={{ textAlign: 'right' }}><b>{dashboardStats.regencyExposureTotal.gambutHa.toLocaleString()}</b></td>
-                              <td style={{ textAlign: 'right' }}><b>{dashboardStats.regencyExposureTotal.totalHa.toLocaleString()}</b></td>
+                              <td className="num-col"><b>{dashboardStats.regencyExposureTotal.hutanHa.toLocaleString()}</b></td>
+                              <td className="num-col"><b>{dashboardStats.regencyExposureTotal.permukimanHa.toLocaleString()}</b></td>
+                              <td className="num-col"><b>{dashboardStats.regencyExposureTotal.gambutHa.toLocaleString()}</b></td>
+                              <td className="num-col"><b>{dashboardStats.regencyExposureTotal.totalHa.toLocaleString()}</b></td>
                             </tr>
                           </tbody>
                         </table>
@@ -2409,85 +2428,98 @@ export default function App() {
         </div>
       </div>
 
-      {/* SLIDEBAR TIMELINE BERBASIS TANGGAL UNIK AQC_Date */}
-      <div className="sipongi-timeline-bar">
-        <button
-          className={`all-time-chip ${isAllTime ? 'active' : ''}`}
-          onClick={() => setIsAllTime(!isAllTime)}
-          title="Klik untuk beralih antara Semua Tanggal atau Filter Tanggal AQC_Date"
-        >
-          {isAllTime ? 'SEMUA' : 'TANGGAL'}
-        </button>
+      {/* TOMBOL TOGGLE MUNCULKAN / SEMBUNYIKAN SLIDEBAR TANGGAL HOTSPOT */}
+      <button
+        type="button"
+        className={`timeline-visibility-toggle ${showTimelineBar ? 'bar-open' : 'bar-closed'}`}
+        onClick={() => setShowTimelineBar(prev => !prev)}
+        title={showTimelineBar ? 'Sembunyikan Slidebar Tanggal' : 'Tampilkan slidebar tanggal hotspot'}
+      >
+        <Calendar size={12} />
+        <span>{showTimelineBar ? 'Sembunyikan Slidebar Tanggal' : 'Slidebar Tanggal'}</span>
+      </button>
 
-        <div className="date-spinners">
-          <div className="spinner-col">
-            <button onClick={() => stepYear(1)} aria-label="Tahun Berikutnya"><ChevronUp size={15} /></button>
-            <span className="spinner-val">{activeDateObj.year}</span>
-            <button onClick={() => stepYear(-1)} aria-label="Tahun Sebelumnya"><ChevronDown size={15} /></button>
-          </div>
-          <div className="spinner-col">
-            <button onClick={() => stepMonth(1)} aria-label="Bulan Berikutnya"><ChevronUp size={15} /></button>
-            <span className="spinner-val">{MONTHS_SHORT[(activeDateObj.month || 1) - 1]}</span>
-            <button onClick={() => stepMonth(-1)} aria-label="Bulan Sebelumnya"><ChevronDown size={15} /></button>
-          </div>
-          <div className="spinner-col">
-            <button onClick={() => stepDateIdx(1)} aria-label="Tanggal AQC_Date Berikutnya"><ChevronUp size={15} /></button>
-            <span className="spinner-val">{String(activeDateObj.day).padStart(2, '0')}</span>
-            <button onClick={() => stepDateIdx(-1)} aria-label="Tanggal AQC_Date Sebelumnya"><ChevronDown size={15} /></button>
-          </div>
-        </div>
+      {/* SLIDEBAR TIMELINE BERBASIS TANGGAL UNIK AQC_Date (DIPERKECIL & BISA DIMUNCULKAN/DISEMBUNYIKAN) */}
+      {showTimelineBar && (
+        <div className="sipongi-timeline-bar compact-timeline">
+          <button
+            className={`all-time-chip ${isAllTime ? 'active' : ''}`}
+            onClick={() => setIsAllTime(!isAllTime)}
+            title="Klik untuk beralih antara Semua Tanggal atau Filter Tanggal AQC_Date"
+          >
+            {isAllTime ? 'SEMUA' : 'TANGGAL'}
+          </button>
 
-        <div className="ruler-slider-area">
-          <div className="ruler-track-wrap">
-            <div
-              className="ruler-progress-fill"
-              style={{
-                width: uniqueAqcDates.length > 1
-                  ? `${(selectedDateIdx / (uniqueAqcDates.length - 1)) * 100}%`
-                  : '100%'
-              }}
-            />
-            <input
-              type="range"
-              min={0}
-              max={Math.max(0, uniqueAqcDates.length - 1)}
-              value={selectedDateIdx}
-              onChange={(e) => {
-                setIsAllTime(false);
-                setSelectedDateIdx(Number(e.target.value));
-              }}
-              className="sipongi-range-input"
-            />
+          <div className="date-spinners">
+            <div className="spinner-col">
+              <button onClick={() => stepYear(1)} aria-label="Tahun Berikutnya"><ChevronUp size={13} /></button>
+              <span className="spinner-val">{activeDateObj.year}</span>
+              <button onClick={() => stepYear(-1)} aria-label="Tahun Sebelumnya"><ChevronDown size={13} /></button>
+            </div>
+            <div className="spinner-col">
+              <button onClick={() => stepMonth(1)} aria-label="Bulan Berikutnya"><ChevronUp size={13} /></button>
+              <span className="spinner-val">{MONTHS_SHORT[(activeDateObj.month || 1) - 1]}</span>
+              <button onClick={() => stepMonth(-1)} aria-label="Bulan Sebelumnya"><ChevronDown size={13} /></button>
+            </div>
+            <div className="spinner-col">
+              <button onClick={() => stepDateIdx(1)} aria-label="Tanggal AQC_Date Berikutnya"><ChevronUp size={13} /></button>
+              <span className="spinner-val">{String(activeDateObj.day).padStart(2, '0')}</span>
+              <button onClick={() => stepDateIdx(-1)} aria-label="Tanggal AQC_Date Sebelumnya"><ChevronDown size={13} /></button>
+            </div>
           </div>
 
-          <div className="ruler-ticks">
-            {datesInActiveMonth.map((item) => (
+          <div className="ruler-slider-area">
+            <div className="ruler-track-wrap">
               <div
-                key={item.dateKey}
-                className={`tick-item ${selectedDateIdx === item.globalIdx && !isAllTime ? 'current' : ''}`}
-                onClick={() => {
-                  setIsAllTime(false);
-                  setSelectedDateIdx(item.globalIdx);
+                className="ruler-progress-fill"
+                style={{
+                  width: uniqueAqcDates.length > 1
+                    ? `${(selectedDateIdx / (uniqueAqcDates.length - 1)) * 100}%`
+                    : '100%'
                 }}
-                title={`${item.dateKey} (${item.count} Hotspot)`}
-              >
-                <div className="tick-sub-marks">
-                  <span className="major-mark" />
-                  <span className="minor-mark" />
+              />
+              <input
+                type="range"
+                min={0}
+                max={Math.max(0, uniqueAqcDates.length - 1)}
+                value={selectedDateIdx}
+                onChange={(e) => {
+                  setIsAllTime(false);
+                  setSelectedDateIdx(Number(e.target.value));
+                }}
+                className="sipongi-range-input"
+              />
+            </div>
+
+            <div className="ruler-ticks">
+              {datesInActiveMonth.map((item) => (
+                <div
+                  key={item.dateKey}
+                  className={`tick-item ${selectedDateIdx === item.globalIdx && !isAllTime ? 'current' : ''}`}
+                  onClick={() => {
+                    setIsAllTime(false);
+                    setSelectedDateIdx(item.globalIdx);
+                  }}
+                  title={`${item.dateKey} (${item.count} Hotspot)`}
+                >
+                  <div className="tick-sub-marks">
+                    <span className="major-mark" />
+                    <span className="minor-mark" />
+                  </div>
+                  <span className="tick-num">{item.day}</span>
                 </div>
-                <span className="tick-num">{item.day}</span>
-              </div>
-            ))}
+              ))}
+            </div>
+          </div>
+
+          <div className="timeline-badge-count">
+            {totalDisplayedHotspots.toLocaleString()} HS
+            <small style={{ display: 'block', fontSize: '9px', color: '#cbd5e1', fontWeight: 500 }}>
+              {isAllTime ? `Semua (${uniqueAqcDates.length} tgl)` : activeDateObj.dateKey}
+            </small>
           </div>
         </div>
-
-        <div className="timeline-badge-count">
-          {totalDisplayedHotspots.toLocaleString()} HS
-          <small style={{ display: 'block', fontSize: '9px', color: '#cbd5e1', fontWeight: 500 }}>
-            {isAllTime ? `Semua (${uniqueAqcDates.length} tgl)` : activeDateObj.dateKey}
-          </small>
-        </div>
-      </div>
+      )}
 
       {/* BASEMAP SWITCHER KANAN BAWAH */}
       <div className="basemap-switcher">
@@ -2559,20 +2591,20 @@ export default function App() {
                 <thead>
                   <tr>
                     <th>Parameter</th>
-                    <th>Jml Sumber</th>
-                    <th>Rata-rata</th>
-                    <th>Normalisasi</th>
-                    <th>Bobot Akhir</th>
+                    <th className="num-col">Jml Sumber</th>
+                    <th className="num-col">Rata-rata</th>
+                    <th className="num-col">Normalisasi</th>
+                    <th className="num-col">Bobot Akhir</th>
                   </tr>
                 </thead>
                 <tbody>
                   {SYNTHESIS_SUMMARY_TABLE.map((row, idx) => (
                     <tr key={idx}>
                       <td><b>{row.param}</b></td>
-                      <td>{row.n}</td>
-                      <td>{row.avg}</td>
-                      <td>{row.norm}</td>
-                      <td><b>{row.finalPct} ({row.dec})</b></td>
+                      <td className="num-col">{row.n}</td>
+                      <td className="num-col">{row.avg}</td>
+                      <td className="num-col">{row.norm}</td>
+                      <td className="num-col"><b>{row.finalPct} ({row.dec})</b></td>
                     </tr>
                   ))}
                 </tbody>
@@ -2582,7 +2614,7 @@ export default function App() {
               <table className="doc-table">
                 <thead>
                   <tr>
-                    <th>No</th>
+                    <th className="num-col">No</th>
                     <th>Jurnal & Lokasi Studi</th>
                     <th>Bobot Parameter Relevan</th>
                     <th>Dasar Penentuan Bobot</th>
@@ -2591,7 +2623,7 @@ export default function App() {
                 <tbody>
                   {LITERATURE_SYNTHESIS.map(j => (
                     <tr key={j.id}>
-                      <td>{j.id}</td>
+                      <td className="num-col">{j.id}</td>
                       <td><b>{j.cite}</b></td>
                       <td>{j.weights}</td>
                       <td>{j.method}</td>
