@@ -169,17 +169,17 @@ const BASELINE_CLASS_STATS = {
   5: { luasHa: 21866, sel: 1555, hs: 8399, pctLuas: 0.37, pctHs: 63.71 }
 };
 
-// 9 KELAS TUTUPAN LAHAN RESMI SESUAI DATA & LEGENDA
+// 9 KELAS TUTUPAN LAHAN RESMI SESUAI DATA & LEGENDA SKOR BARU
 const LULC_CLASSES_9 = [
-  { code: 1, name: '1 - Hutan', color: '#1b5e20', score: 2, scoreLabel: 'Skor 2 - Formasi Hutan' },
-  { code: 2, name: '2 - Mangrove', color: '#00bfa5', score: 3, scoreLabel: 'Skor 3 - Mangrove & Hutan Rawa' },
-  { code: 3, name: '3 - Pemukiman', color: '#e53935', score: 1, scoreLabel: 'Skor 1 - Pemukiman' },
-  { code: 4, name: '4 - Sungai', color: '#29b6f6', score: 1, scoreLabel: 'Skor 1 - Badan Air (Sungai)' },
-  { code: 5, name: '5 - Danau', color: '#0288d1', score: 1, scoreLabel: 'Skor 1 - Badan Air (Danau)' },
-  { code: 6, name: '6 - Laut', color: '#1a237e', score: 1, scoreLabel: 'Skor 1 - Badan Air (Laut)' },
-  { code: 7, name: '7 - Sawit', color: '#ef6c00', score: 3, scoreLabel: 'Skor 3 - Perkebunan Sawit' },
-  { code: 8, name: '8 - Sawah', color: '#c0ca33', score: 3, scoreLabel: 'Skor 3 - Pertanian Sawah' },
-  { code: 9, name: '9 - Gambut', color: '#5d4037', score: 5, scoreLabel: 'Skor 5 - Lahan Gambut / Terbuka' }
+  { code: 1, name: '1 - Hutan', color: '#1b5e20', score: 4, scoreLabel: 'Skor 4 - Hutan alam lahan kering' },
+  { code: 2, name: '2 - Mangrove', color: '#00bfa5', score: 3, scoreLabel: 'Skor 3 - Pertanian, perkebunan, hutan rawa dan mangrove' },
+  { code: 3, name: '3 - Pemukiman', color: '#e53935', score: 2, scoreLabel: 'Skor 2 - Lahan terbuka dan permukiman' },
+  { code: 4, name: '4 - Sungai', color: '#29b6f6', score: 1, scoreLabel: 'Skor 1 - Badan air' },
+  { code: 5, name: '5 - Danau', color: '#0288d1', score: 1, scoreLabel: 'Skor 1 - Badan air' },
+  { code: 6, name: '6 - Laut', color: '#1a237e', score: 1, scoreLabel: 'Skor 1 - Badan air' },
+  { code: 7, name: '7 - Sawit', color: '#ef6c00', score: 3, scoreLabel: 'Skor 3 - Pertanian, perkebunan, hutan rawa dan mangrove' },
+  { code: 8, name: '8 - Sawah', color: '#c0ca33', score: 3, scoreLabel: 'Skor 3 - Pertanian, perkebunan, hutan rawa dan mangrove' },
+  { code: 9, name: '9 - Gambut', color: '#5d4037', score: 5, scoreLabel: 'Skor 5 - Vegetasi terbuka' }
 ];
 
 function extractRawAttrValue(props) {
@@ -217,6 +217,7 @@ function resolveLulcInfo(props) {
 
 function getLulcScoreColor(score) {
   if (score === 5) return '#d73027';
+  if (score === 4) return '#fc8d59';
   if (score === 3) return '#fee08b';
   if (score === 2) return '#91cf60';
   return '#1a9850';
@@ -332,10 +333,11 @@ const PARAMETERS_META = [
     file: './data_tutupan_lahan.geojson',
     defaultColor: '#1b5e20',
     scoreItems: [
-      { score: 5, color: '#d73027', label: 'Skor 5 - Sangat Rawan (Gambut / Lahan Terbuka)' },
-      { score: 3, color: '#fee08b', label: 'Skor 3 - Cukup Rawan (Mangrove, Sawit, Sawah)' },
-      { score: 2, color: '#91cf60', label: 'Skor 2 - Kurang Rawan (Formasi Hutan)' },
-      { score: 1, color: '#1a9850', label: 'Skor 1 - Tidak Rawan (Permukiman, Sungai, Danau, Laut)' }
+      { score: 5, color: '#d73027', label: 'Skor 5 - Vegetasi terbuka' },
+      { score: 4, color: '#fc8d59', label: 'Skor 4 - Hutan alam lahan kering' },
+      { score: 3, color: '#fee08b', label: 'Skor 3 - Pertanian, perkebunan, hutan rawa dan mangrove' },
+      { score: 2, color: '#91cf60', label: 'Skor 2 - Lahan terbuka dan permukiman' },
+      { score: 1, color: '#1a9850', label: 'Skor 1 - Badan air' }
     ],
     valueItems: LULC_CLASSES_9.map(c => ({ color: c.color, label: c.name }))
   },
